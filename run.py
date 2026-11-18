@@ -7,6 +7,16 @@ USAGE = """usage:
     python3 run.py eval FP PLACEMENT
 """
 
+def cmd_quad(fp_path):
+    from macroplace import quad
+    fp = floorplan.parse(fp_path)
+    return quad.format_points(quad.quadratic_place(fp))
+
+
+def cmd_seed(fp_path, pts_path):
+    from macroplace import quad, seed
+    fp = floorplan.parse(fp_path)
+    return seed.format_seed(*seed.make_seed(fp, quad.read_points(pts_path)))
 
 def cmd_pack(fp_path, sp_path):
     from macroplace import pack
