@@ -3,6 +3,8 @@ import sys
 from macroplace import floorplan
 
 USAGE = """usage:
+    python3 run.py quad FP
+    python3 run.py seed FP POINTS
     python3 run.py pack FP SPFILE
     python3 run.py eval FP PLACEMENT
     python3 run.py draw FP PLACEMENT
@@ -44,7 +46,8 @@ def cmd_draw(fp_path, pl_path):
     return draw.svg(fp, pl)
 
 
-COMMANDS = {"pack": (cmd_pack, 2), "eval": (cmd_eval, 2)}
+COMMANDS = {"quad": (cmd_quad, 1), "seed": (cmd_seed, 2),
+            "pack": (cmd_pack, 2), "eval": (cmd_eval, 2)}
 COMMANDS["draw"] = (cmd_draw, 2)
 
 
