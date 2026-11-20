@@ -5,6 +5,7 @@ from macroplace import floorplan
 USAGE = """usage:
     python3 run.py pack FP SPFILE
     python3 run.py eval FP PLACEMENT
+    python3 run.py draw FP PLACEMENT
 """
 
 def cmd_quad(fp_path):
@@ -36,7 +37,15 @@ def cmd_eval(fp_path, pl_path):
     return f"HPWL {h}\n{'LEGAL' if legal and not problems else 'ILLEGAL'}"
 
 
+def cmd_draw(fp_path, pl_path):
+    from macroplace import draw
+    fp = floorplan.parse(fp_path)
+    pl, _ = floorplan.read_placement(pl_path)
+    return draw.svg(fp, pl)
+
+
 COMMANDS = {"pack": (cmd_pack, 2), "eval": (cmd_eval, 2)}
+COMMANDS["draw"] = (cmd_draw, 2)
 
 
 def main(argv):
