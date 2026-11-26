@@ -8,6 +8,7 @@ USAGE = """usage:
     python3 run.py pack FP SPFILE
     python3 run.py eval FP PLACEMENT
     python3 run.py draw FP PLACEMENT
+    python3 run.py place FP
 """
 
 def cmd_quad(fp_path):
@@ -46,9 +47,16 @@ def cmd_draw(fp_path, pl_path):
     return draw.svg(fp, pl)
 
 
+def cmd_place(fp_path):
+    from macroplace import anneal
+    fp = floorplan.parse(fp_path)
+    return floorplan.format_placement(anneal.place(fp))
+
+
 COMMANDS = {"quad": (cmd_quad, 1), "seed": (cmd_seed, 2),
             "pack": (cmd_pack, 2), "eval": (cmd_eval, 2)}
 COMMANDS["draw"] = (cmd_draw, 2)
+COMMANDS["place"] = (cmd_place, 1)
 
 
 def main(argv):
