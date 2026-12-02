@@ -12,17 +12,24 @@ def svg(fp, pl):
     margin = max(W, H) * 0.08
     legend_w = max(W, H) * 0.42
     fs = max(W, H) / 70
-    vw, vh = W + 2 * margin + legend_w, H + 2 * margin
+    x0, y0, x1, y1 = 0, 0, W, H
+    for m, (X, Yp, o) in pl.items():
+        if m in fp.macros and o in fp.macros[m].pin_off:
+            w, h = fp.macros[m].size(o)
+            x0, y0 = min(x0, X), min(y0, Yp)
+            x1, y1 = max(x1, X + w), max(y1, Yp + h)
+    vx, vy = x0 - margin, H - y1 - margin
+    vw, vh = x1 - x0 + 2 * margin + legend_w, y1 - y0 + 2 * margin
     out = []
     a = out.append
 
     def Y(y):
         return H - y
 
-    a(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-margin:.1f} {-margin:.1f} {vw:.1f} {vh:.1f}" '
+    a(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vx:.1f} {vy:.1f} {vw:.1f} {vh:.1f}" '
       f'width="{min(1400, vw * 1.2):.0f}" height="{min(1400, vw * 1.2) * vh / vw:.0f}" '
       f'font-family="Helvetica, Arial, sans-serif">')
-    a(f'<rect x="{-margin:.1f}" y="{-margin:.1f}" width="{vw:.1f}" height="{vh:.1f}" fill="white"/>')
+    a(f'<rect x="{vx:.1f}" y="{vy:.1f}" width="{vw:.1f}" height="{vh:.1f}" fill="white"/>')
     a(f'<rect x="0" y="0" width="{W}" height="{H}" fill="#f8f9fa" stroke="black" stroke-width="{fs / 5:.2f}"/>')
     a(f'<text x="0" y="{-fs * 0.6:.1f}" font-size="{fs:.1f}">core {W} x {H}, halo {G}</text>')
     for i, (x, y, w, h) in enumerate(fp.blockages):
@@ -91,7 +98,7 @@ def svg(fp, pl):
             anchor = "end"
         a(f'<text x="{tx:.1f}" y="{ty:.1f}" font-size="{fs * 0.8:.1f}" text-anchor="{anchor}">{escape(p)}</text>')
 
-    lx, ly = W + margin * 0.6, 0
+    lx, ly = x1 + margin * 0.6, H - y1
     full = len(placed) == len(fp.macros)
     legal = check_legal(fp, placed)[0] if full else False
     h = hpwl(fp, placed) if full else None
