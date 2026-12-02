@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRAM macro placer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: dark;
+  --field: #2e1a2f;
+  --tile: #3a2139;
+  --tile-2: #452643;
+  --edge: #5c3557;
+  --bg: #07060f;
+  --panel: #07060f;
+  --raised: #3a2139;
+  --line: #4d2c4a;
+  --ink: #f6e7e6;
+  --muted: #c9a9b4;
+  --faint: #8f6a80;
+  --die: #0d0a18;
+  --grid: #171126;
+  --sram: #c98ba6;
+  --sram-fill: #3a1d33;
+  --sram-hatch: #4c2340;
+  --fixed: #9c8aa6;
+  --fixed-fill: #221a2c;
+  --block: #c4565a;
+  --block-fill: #2a0f16;
+  --data: #d2685c;
+  --addr: #e9c6e6;
+  --ctrl: #6f7cf2;
+  --pad: #f2b49c;
+  --origin: #e9c6e6;
+  --accent: #d2685c;
+  --accent-ink: #160b14;
+  --good: #9fd8b5;
+  --bad: #ff8a80;
+  --coral: #d2685c;
+  --brick: #943b40;
+  --mauve: #6a3550;
+  --lilac: #e9c6e6;
+  --sky: #2b3bcc;
+  --sans: "Inter Tight", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--field);
+  color: var(--ink);
+  font: 14px/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  grid-template-columns: 118px 248px minmax(0, 1fr) 316px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "rail top top top" "rail index canvas side" "rail index time side";
+  column-gap: 10px;
+  overflow: hidden;
+  padding-right: 10px;
+}
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--lilac); outline-offset: 2px; }
+
+.rail {
+  grid-area: rail;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 12px 4px 14px 0;
+  background: linear-gradient(180deg, var(--sky) 0%, #7d4fa8 38%, var(--mauve) 70%, var(--field) 100%);
+  overflow: hidden;
+}
+.rail h1 {
+  margin: 0;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-weight: 700;
+  font-size: 100px;
+  line-height: .8;
+  letter-spacing: -0.05em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.rail p {
+  position: absolute; left: 8px; top: 14px;
+  margin: 0;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 11px;
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  white-space: nowrap;
+}
+
+.top {
+  grid-area: top;
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 0 12px 4px;
+}
+.mark { display: flex; align-items: baseline; gap: 10px; margin-right: auto; white-space: nowrap; }
+.mark b { font-weight: 600; font-size: 15px; }
+.mark span { color: var(--muted); font-size: 14px; }
+.select {
+  appearance: none;
+  background: var(--tile) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c9a9b4' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 7px 34px 7px 12px;
+  min-height: 38px;
+}
+.cta {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--ink); color: var(--accent-ink);
+  border-radius: 999px;
+  padding: 8px 18px;
+  min-height: 38px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cta:hover { background: var(--lilac); }
+.cta input { display: none; }
+
+.index { grid-area: index; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-bottom: 10px; }
+.tile {
+  background: var(--tile);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  padding: 12px 14px;
+}
+.steps { list-style: none; margin: 0; padding: 6px 0; }
+.step {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 2px 10px;
+  background: none; border: 0; border-radius: 3px;
+  padding: 7px 12px;
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.step .t::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 8px; vertical-align: middle; background: transparent; border: 1px solid var(--faint); }
+.step .n { color: var(--faint); }
+.step .v { grid-column: 1 / -1; padding-left: 14px; font-size: 12px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.step:hover { color: var(--ink); background: var(--tile-2); }
+.step[aria-pressed=true] { color: var(--ink); background: var(--tile-2); }
+.step[aria-pressed=true] .t::before { background: var(--coral); border-color: var(--coral); }
+.step[aria-pressed=true] .v { color: var(--lilac); }
+.step:disabled { opacity: .35; cursor: default; }
+.proof { display: flex; flex-direction: column; gap: 6px; }
+.proof .k { font-family: var(--mono); font-size: 12px; color: var(--muted); line-height: 1.45; }
+.proof .num { font-size: 38px; font-weight: 300; letter-spacing: -0.03em; line-height: 1; color: var(--ink); }
+.proof .num small { font-size: 15px; color: var(--muted); font-weight: 400; margin-left: 4px; letter-spacing: 0; }
+.proof svg { display: block; width: 100%; height: 34px; }
+
+.canvas { grid-area: canvas; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.wrap { position: relative; flex: 1; min-height: 0; }
+.stage { position: absolute; inset: 0; border-radius: 4px; background: var(--bg); overflow: hidden; border: 1px solid var(--edge); }
+#plot { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#plot.dragging { cursor: grabbing; }
+.tools { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 24px); }
+.group { display: flex; background: color-mix(in srgb, var(--tile) 88%, transparent); border: 1px solid var(--edge); border-radius: 999px; overflow: hidden; backdrop-filter: blur(6px); }
+.group button, .group label {
+  border: 0; background: none;
+  padding: 5px 12px; min-height: 32px;
+  display: inline-flex; align-items: center;
+  font-family: var(--mono); font-size: 12px; color: var(--muted);
+  cursor: pointer; user-select: none;
+}
+.group button:hover, .group label:hover { color: var(--ink); }
+.group input { position: absolute; opacity: 0; pointer-events: none; }
+.group label:has(input:checked) { color: var(--accent-ink); background: var(--lilac); }
+.group label:has(input:focus-visible) { outline: 2px solid var(--lilac); outline-offset: -2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); padding: 0 2px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.legend svg { width: 16px; height: 12px; flex: none; }
+.toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: var(--tile); border: 1px solid var(--bad); border-radius: 4px; padding: 8px 14px; display: none; max-width: 80%; }
+
+.side { grid-area: side; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-bottom: 10px; }
+.side h2, .tl-head h2 { margin: 0 0 10px; font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--muted); }
+.result .lab { color: var(--muted); font-size: 13px; }
+.result .big { font-size: clamp(34px, 3.2vw, 48px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.05; margin: 4px 0 8px; }
+.pill { display: inline-flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 12px; border-radius: 999px; padding: 2px 10px; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.pill.ok { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.pill.no { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.meter { position: relative; height: 6px; border-radius: 3px; background: var(--field); margin-top: 16px; }
+.meter i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--good); transition: width .25s; }
+.meter b { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--ink); }
+.meter-row { display: flex; justify-content: space-between; margin-top: 8px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0; }
+.stats div { display: flex; flex-direction: column; }
+.stats dt { color: var(--faint); font-family: var(--mono); font-size: 11px; }
+.stats dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.stats .wide { grid-column: 1 / -1; }
+#inspect { color: var(--muted); font-size: 13px; }
+#inspect strong { display: block; color: var(--ink); font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+#inspect .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin-top: 6px; }
+#inspect .kv span:nth-child(odd) { color: var(--faint); font-family: var(--mono); font-size: 11.5px; }
+#inspect .kv span:nth-child(even) { color: var(--ink); text-align: right; }
+.nets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; counter-reset: n; }
+.nets li { display: grid; grid-template-columns: auto 1fr auto; gap: 3px 8px; font-size: 13px; cursor: default; counter-increment: n; }
+.nets li::before { content: "[" counter(n) "]"; font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
+.nets .bar { grid-column: 2 / -1; height: 4px; border-radius: 2px; background: var(--field); overflow: hidden; }
+.nets .bar i { display: block; height: 100%; }
+.nets small { color: var(--faint); font-family: var(--mono); }
+.nets li:hover { color: var(--lilac); }
+
+.time { grid-area: time; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; margin: 10px 0 12px; }
+.transport { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.play { width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--coral); color: var(--accent-ink); display: grid; place-items: center; }
+.play:hover { background: var(--lilac); }
+.play:disabled { opacity: .35; cursor: default; }
+.speed { display: flex; background: var(--tile); border: 1px solid var(--edge); border-radius: 999px; overflow: hidden; }
+.speed button { border: 0; background: none; padding: 2px 8px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+.speed button[aria-pressed=true] { color: var(--accent-ink); background: var(--lilac); }
+.timeline { display: flex; flex-direction: column; gap: 4px; background: var(--tile); border: 1px solid var(--edge); border-radius: 4px; padding: 10px 14px 8px; }
+.tl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.tl-head h2 { margin: 0; }
+.keys { display: flex; gap: 14px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); flex-wrap: wrap; }
+.keys i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 6px; }
+.fig { position: relative; height: 118px; }
+.fig svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+#scrub { width: 100%; accent-color: var(--coral); margin: 0; }
+
+@media (max-width: 1240px) {
+  body {
+    overflow: auto; height: auto; padding: 0 12px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto 64vh auto auto;
+    grid-template-areas: "rail" "top" "index" "canvas" "time" "side";
+  }
+  .rail { margin: 0 -12px; justify-content: flex-start; padding: 22px 16px 18px; background: linear-gradient(90deg, var(--sky), #7d4fa8 45%, var(--mauve) 80%, var(--field)); }
+  .rail h1 { writing-mode: horizontal-tb; transform: none; font-size: clamp(56px, 13vw, 120px) !important; line-height: .85; }
+  .rail p { position: static; writing-mode: horizontal-tb; transform: none; margin-top: 8px; }
+  .rail { flex-direction: column; align-items: flex-start; }
+  .index { overflow: visible; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+@media (max-width: 600px) {
+  .top { flex-wrap: wrap; }
+  .mark { width: 100%; }
+  .time { grid-template-columns: minmax(0, 1fr); }
+  .transport { flex-direction: row; }
+  .tools .group:last-child { display: none; }
+}
+.views { display: flex; background: var(--tile); border: 1px solid var(--edge); border-radius: 999px; overflow: hidden; }
+.views button { border: 0; background: none; padding: 7px 16px; min-height: 38px; font-weight: 500; color: var(--muted); }
+.views button[aria-pressed=true] { background: var(--lilac); color: var(--accent-ink); }
+.rnav .v { color: var(--faint); }
+.results { grid-area: res; display: none; overflow-y: auto; padding-bottom: 12px; }
+body.show-results .results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; }
+body.show-results .canvas, body.show-results .side, body.show-results .time, body.show-results .steps-flow, body.show-results #case { display: none; }
+body.show-results #tiles { display: none !important; }
+body:not(.show-results) .rnav { display: none; }
+body.show-results { grid-template-areas: "rail top top top" "rail index res res" "rail index res res"; }
+.finding { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 8px; }
+.finding.wide { grid-column: 1 / -1; }
+.fhead { display: flex; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.fhead .who { color: var(--lilac); white-space: nowrap; }
+.finding h3 { margin: 0; font-size: clamp(20px, 1.8vw, 26px); font-weight: 500; line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
+.finding p { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 68ch; }
+.rows { display: flex; flex-direction: column; gap: 8px; }
+.row { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; font-size: 13px; }
+.row .lab { color: var(--ink); line-height: 1.25; }
+.split .row { grid-template-columns: minmax(0, 8.8em) minmax(0, 1fr) auto; }
+.row .track { height: 10px; border-radius: 2px; background: var(--field); overflow: hidden; }
+.row .track i { display: block; height: 100%; border-radius: 2px; }
+.row .val { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; text-align: right; }
+.sub { font-family: var(--mono); font-size: 11.5px; color: var(--faint); margin: 4px 0 -2px; }
+.chartbox { position: relative; height: 260px; }
+.chartbox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mini { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.mini th { text-align: left; font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--faint); padding: 0 8px 4px 0; }
+.mini td { padding: 4px 8px 4px 0; border-top: 1px solid var(--edge); }
+.mini td.r, .mini th.r { text-align: right; }
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.keys2 { display: flex; gap: 14px; flex-wrap: wrap; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+.keys2 i { display: inline-block; width: 12px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; }
+@media (max-width: 1240px) {
+  body.show-results { grid-template-areas: "rail" "top" "index" "res"; }
+  body.show-results .results { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) { .split { grid-template-columns: minmax(0, 1fr); } .row { grid-template-columns: minmax(0, 8em) minmax(0, 1fr) auto; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<section class="rail">
+  <h1>Placement</h1>
+  <p>Sequence pair and annealing, SKY130</p>
+</section>
+
+<header class="top">
+  <div class="mark"><b>Macro placer</b><span>CSCE 3304, Option 2</span></div>
+  <div class="views" role="group" aria-label="View">
+    <button data-view="placement" aria-pressed="true">Placement</button><button data-view="results">Results</button>
+  </div>
+  <select class="select" id="case" aria-label="Floorplan"></select>
+  <label class="cta">Open floorplan<input type="file" id="files" multiple accept=".fp,.place,.pl,.txt"></label>
+</header>
+
+<nav class="index" aria-label="Placement flow">
+  <ol class="steps tile steps-flow">
+    <li><button class="step" data-stage="points"><span class="t">Quadratic points</span><span class="n">01</span><span class="v" id="v-points"></span></button></li>
+    <li><button class="step" data-stage="seed"><span class="t">Packed seed</span><span class="n">02</span><span class="v" id="v-seed"></span></button></li>
+    <li><button class="step" data-stage="anneal"><span class="t">Annealing</span><span class="n">03</span><span class="v" id="v-anneal"></span></button></li>
+    <li><button class="step" data-stage="final"><span class="t">Final</span><span class="n">04</span><span class="v" id="v-final"></span></button></li>
+  </ol>
+  <div id="tiles" class="proof-list" style="display:contents"></div>
+  <ol class="steps tile rnav" aria-label="Results">
+    <li><button class="step" data-target="r1"><span class="t">Seed against annealed</span><span class="n">01</span><span class="v">Engine, Salma</span></button></li>
+    <li><button class="step" data-target="r2"><span class="t">Cooling curve</span><span class="n">02</span><span class="v">Engine, Salma</span></button></li>
+    <li><button class="step" data-target="r3"><span class="t">Φ against HPWL</span><span class="n">03</span><span class="v">Seed, Marina</span></button></li>
+    <li><button class="step" data-target="r4"><span class="t">Seed alternatives</span><span class="n">04</span><span class="v">Seed, Marina</span></button></li>
+    <li><button class="step" data-target="r5"><span class="t">Faster packing</span><span class="n">05</span><span class="v">Engine, Salma</span></button></li>
+  </ol>
+</nav>
+
+<section class="results" id="results" aria-label="Results"></section>
+
+<main class="canvas">
+  <div class="wrap">
+    <div class="stage"><svg id="plot" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Floorplan"></svg></div>
+    <div class="tools">
+      <div class="group" role="group" aria-label="Layers">
+        <label><input type="checkbox" data-layer="nets" checked>Nets</label>
+        <label><input type="checkbox" data-layer="pins" checked>Pins</label>
+        <label><input type="checkbox" data-layer="halo" checked>Halos</label>
+        <label><input type="checkbox" data-layer="labels" checked>Names</label>
+        <label><input type="checkbox" data-layer="points">Points</label>
+        <label><input type="checkbox" data-layer="trail">Paths</label>
+      </div>
+      <div class="group" role="group" aria-label="Zoom">
+        <button id="zin" aria-label="Zoom in">+</button>
+        <button id="zout" aria-label="Zoom out">−</button>
+        <button id="zfit">Fit</button>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+  <div class="legend" aria-label="Legend">
+    <span><svg><rect x=".5" y=".5" width="15" height="11" rx="1" fill="var(--sram-fill)" stroke="var(--sram)"/></svg>SRAM / block</span>
+    <span><svg><rect x=".5" y=".5" width="15" height="11" rx="1" fill="var(--fixed-fill)" stroke="var(--fixed)"/></svg>Fixed</span>
+    <span><svg><rect x=".5" y=".5" width="15" height="11" fill="var(--block-fill)" stroke="var(--block)" stroke-dasharray="2 2"/></svg>Blockage</span>
+    <span><svg><rect x="4" y="2" width="8" height="8" rx="1.5" fill="var(--pad)"/></svg>Pad</span>
+    <span><svg><path d="M1 11h7L1 4z" fill="var(--origin)"/></svg>N-frame origin</span>
+    <span><svg><line x1="0" y1="6" x2="16" y2="6" stroke="var(--data)" stroke-width="3.5" stroke-linecap="round"/></svg>Data bus</span>
+    <span><svg><line x1="0" y1="6" x2="16" y2="6" stroke="var(--addr)" stroke-width="2.5" stroke-linecap="round"/></svg>Address</span>
+    <span><svg><line x1="0" y1="6" x2="16" y2="6" stroke="var(--ctrl)" stroke-width="1.5" stroke-linecap="round"/></svg>Control</span>
+  </div>
+</main>
+
+<aside class="side">
+  <section class="tile result">
+    <div class="lab" id="hpwl-label">Wirelength (HPWL)</div>
+    <div class="big" id="hpwl">0</div>
+    <span class="pill" id="legal"></span>
+    <div id="refbox">
+      <div class="meter"><i id="bar"></i><b id="bound" title="1.25 × reference"></b></div>
+      <div class="meter-row"><span id="ratio"></span><span id="reflabel"></span></div>
+    </div>
+  </section>
+  <section class="tile"><h2>Details</h2><dl class="stats" id="facts"></dl></section>
+  <section class="tile"><h2>Inspect</h2><div id="inspect"></div></section>
+  <section class="tile"><h2>Longest nets</h2><ul class="nets" id="topnets"></ul></section>
+</aside>
+
+<footer class="time">
+  <div class="transport">
+    <button class="play" id="play" aria-label="Play annealing">
+      <svg id="play-icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5v13l11-6.5z" fill="currentColor"/></svg>
+    </button>
+    <div class="speed" role="group" aria-label="Playback speed">
+      <button data-speed="0.5">½×</button><button data-speed="1" aria-pressed="true">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button>
+    </div>
+  </div>
+  <div class="timeline">
+    <div class="tl-head">
+      <h2 id="tl-title">Annealing run</h2>
+      <div class="keys">
+        <span><i style="background:var(--faint)"></i>Current</span>
+        <span><i style="background:var(--coral)"></i>Best so far</span>
+        <span><i style="background:var(--ctrl);opacity:.6"></i>Temperature</span>
+        <span id="key-ref"><i style="background:var(--good)"></i>Reference, 1.25 bound</span>
+      </div>
+    </div>
+    <div class="fig"><svg id="chart" xmlns="http://www.w3.org/2000/svg" aria-label="HPWL during annealing"></svg></div>
+    <input type="range" id="scrub" min="0" max="0" value="0" step="0.01" aria-label="Annealing frame">
+  </div>
+</footer>
+
+<script>
+{
+const CASES = /*CASES*/[];
+const RESULTS = /*RESULTS*/null;
+
+const ORIENTS = ["N", "S", "W", "E", "FN", "FS", "FW", "FE"];
+const ROT = new Set(["W", "E", "FW", "FE"]);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = s => document.querySelector(s);
+const plot = $("#plot"), chart = $("#chart"), scrub = $("#scrub");
+const layers = { nets: true, halo: true, pins: true, labels: true, points: false, trail: false };
+let C = null, stage = "final", frame = 0, playing = false, lastT = 0, view = null, hover = null, speed = 1;
+const PLAY = '<path d="M6 3.5v13l11-6.5z" fill="currentColor"/>';
+const PAUSE = '<rect x="5" y="4" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="11.5" y="4" width="3.5" height="12" rx="1" fill="currentColor"/>';
+
+function xform(x, y, w, h, o) {
+  switch (o) {
+    case "N": return [x, y];
+    case "S": return [w - x, h - y];
+    case "W": return [h - y, x];
+    case "E": return [y, w - x];
+    case "FN": return [w - x, y];
+    case "FS": return [x, h - y];
+    case "FW": return [y, x];
+    case "FE": return [h - y, w - x];
+  }
+}
+const size = (m, o) => ROT.has(o) ? [m.h, m.w] : [m.w, m.h];
+
+function allowed(sym) {
+  const s = new Set(sym);
+  if ([...s].every(t => t === "none")) return ["N"];
+  if (s.has("R90")) return (s.has("X") || s.has("Y")) ? ORIENTS.slice() : ["N", "S", "W", "E"];
+  if (s.size === 1 && s.has("X")) return ["N", "FS"];
+  if (s.size === 1 && s.has("Y")) return ["N", "FN"];
+  return ["N", "S", "FN", "FS"];
+}
+
+const tokens = text => text.split(/\r?\n/).map(l => l.split("#")[0].trim().split(/\s+/)).filter(t => t[0]);
+
+function parseFp(text) {
+  const fp = { W: 0, H: 0, halo: 0, pads: [], blockages: [], macros: [], nets: [] };
+  const mac = {};
+  for (const t of tokens(text)) {
+    const k = t[0];
+    if (k === ".core") { fp.W = +t[1]; fp.H = +t[2]; }
+    else if (k === ".halo") fp.halo = +t[1];
+    else if (k === ".pad") fp.pads.push([t[1], +t[2], +t[3]]);
+    else if (k === ".macro") { mac[t[1]] = { name: t[1], w: +t[2], h: +t[3], orients: allowed(t.slice(4)), pins: [], fixed: null }; fp.macros.push(mac[t[1]]); }
+    else if (k === ".pin") mac[t[1]].pins.push([t[2], +t[3], +t[4]]);
+    else if (k === ".fixed") mac[t[1]].fixed = [+t[2], +t[3], t[4]];
+    else if (k === ".blockage") fp.blockages.push(t.slice(1, 5).map(Number));
+    else if (k === ".net") fp.nets.push({ name: t[1], weight: +t[2], terms: t.slice(3).map(s => { const i = s.indexOf("."); return i < 0 ? [null, s] : [s.slice(0, i), s.slice(i + 1)]; }) });
+    else throw new Error("unknown keyword " + k);
+  }
+  if (!fp.W) throw new Error("no .core line");
+  fp.macros.sort((a, b) => a.name < b.name ? -1 : 1);
+  return fp;
+}
+
+function prepare(c) {
+  c.mac = {};
+  for (const m of c.fp.macros) {
+    c.mac[m.name] = m;
+    m.pinOf = {};
+    for (const [p, x, y] of m.pins) m.pinOf[p] = [x, y];
+  }
+  c.pad = {};
+  for (const [n, x, y] of c.fp.pads) c.pad[n] = [x, y];
+  c.fixedNames = c.fp.macros.filter(m => m.fixed).map(m => m.name);
+  c.scale = Math.max(c.fp.W, c.fp.H);
+  c.wmax = Math.max(1, ...c.fp.nets.map(n => n.weight));
+  return c;
+}
+
+function plMap(c, arr) {
+  const pl = {};
+  c.movable.forEach((m, i) => { pl[m] = arr[i]; });
+  for (const m of c.fixedNames) pl[m] = c.mac[m].fixed;
+  return pl;
+}
+
+function termPos(c, pl, m, p) {
+  if (m === null) return c.pad[p];
+  const P = pl[m];
+  if (!P) return null;
+  const mm = c.mac[m];
+  const [dx, dy] = xform(...mm.pinOf[p], mm.w, mm.h, P[2]);
+  return [P[0] + dx, P[1] + dy];
+}
+
+function netCost(c, pl, n) {
+  const pts = n.terms.map(([m, p]) => termPos(c, pl, m, p)).filter(Boolean);
+  if (pts.length < 2) return { pts, cost: 0, box: null };
+  const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+  const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  return { pts, cost: n.weight * (box[2] - box[0] + box[3] - box[1]), box };
+}
+
+const hpwl = (c, pl) => c.fp.nets.reduce((s, n) => s + netCost(c, pl, n).cost, 0);
+
+function legal(c, pl) {
+  const G = c.fp.halo, boxes = [];
+  for (const m of c.fp.macros) {
+    const P = pl[m.name];
+    if (!P) return false;
+    const [w, h] = size(m, P[2]);
+    const b = [P[0], P[1], w, h];
+    boxes.push(b);
+    if (m.fixed) continue;
+    if (!m.orients.includes(P[2])) return false;
+    if (b[0] < 0 || b[1] < 0 || b[0] + w > c.fp.W || b[1] + h > c.fp.H) return false;
+    for (const k of c.fp.blockages)
+      if (b[0] < k[0] + k[2] && k[0] < b[0] + w && b[1] < k[1] + k[3] && k[1] < b[1] + h) return false;
+  }
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = i + 1; j < boxes.length; j++) {
+      if (c.fp.macros[i].fixed && c.fp.macros[j].fixed) continue;
+      const A = boxes[i], B = boxes[j];
+      if (!(A[0] + A[2] + G <= B[0] || B[0] + B[2] + G <= A[0] || A[1] + A[3] + G <= B[1] || B[1] + B[3] + G <= A[1])) return false;
+    }
+  return true;
+}
+
+const netColor = w => w >= 16 ? "var(--data)" : w >= 8 ? "var(--addr)" : "var(--ctrl)";
+const fmt = n => Math.round(n).toLocaleString("en-US");
+const sci = v => { const e = Math.floor(Math.log10(v)); return (v / 10 ** e).toFixed(2) + " × 10" + String(e).split("").map(d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]).join(""); };
+
+function currentPlacement() {
+  const c = C;
+  if (stage === "points") {
+    const pl = {};
+    c.movable.forEach((m, i) => {
+      const o = c.seed.orient[i], [w, h] = size(c.mac[m], o), [x, y] = c.points[i];
+      pl[m] = [x - w / 2, y - h / 2, o];
+    });
+    for (const m of c.fixedNames) pl[m] = c.mac[m].fixed;
+    return pl;
+  }
+  if (stage === "seed") return plMap(c, c.packed.pl);
+  if (stage === "final") return plMap(c, c.final.pl);
+  const f = c.frames, i = Math.min(Math.floor(frame), f.length - 1), j = Math.min(i + 1, f.length - 1);
+  const t = reduceMotion ? 0 : frame - i, e = t * t * (3 - 2 * t);
+  const a = f[i].pl, b = f[j].pl;
+  return plMap(c, a.map((p, k) => [p[0] + (b[k][0] - p[0]) * e, p[1] + (b[k][1] - p[1]) * e, e < 0.5 ? p[2] : b[k][2]]));
+}
+
+function render() {
+  if (!C) return;
+  const c = C, fp = c.fp, W = fp.W, H = fp.H, G = fp.halo, s = c.scale;
+  const fs = s / 60, Y = y => H - y;
+  const pl = currentPlacement();
+  const out = [], top = [];
+  const pw = s / 110;
+  out.push(`<defs>
+    <pattern id="hs" width="${pw}" height="${pw}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${pw}" height="${pw}" fill="var(--sram-fill)"/><line x1="0" y1="0" x2="0" y2="${pw}" stroke="var(--sram-hatch)" stroke-width="${pw * 0.3}"/></pattern>
+    <pattern id="hb" width="${pw}" height="${pw}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${pw}" height="${pw}" fill="var(--block-fill)"/><line x1="0" y1="0" x2="0" y2="${pw}" stroke="var(--block)" stroke-opacity=".35" stroke-width="${pw * 0.2}"/></pattern>
+    <filter id="lift" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="${fs / 6}" stdDeviation="${fs / 5}" flood-opacity=".18"/></filter>
+  </defs>`);
+  out.push(`<rect x="0" y="0" width="${W}" height="${H}" rx="${fs / 2}" fill="var(--die)" stroke="var(--faint)" stroke-width="${fs / 7}"/>`);
+  const grid = Math.pow(10, Math.floor(Math.log10(s / 4)));
+  let gl = "";
+  for (let x = grid; x < W; x += grid) gl += `M${x} 0V${H}`;
+  for (let y = grid; y < H; y += grid) gl += `M0 ${Y(y)}H${W}`;
+  out.push(`<path d="${gl}" stroke="var(--grid)" stroke-width="${fs / 12}" fill="none"/>`);
+  for (const [x, y, w, h] of fp.blockages) {
+    out.push(`<rect x="${x}" y="${Y(y + h)}" width="${w}" height="${h}" fill="url(#hb)" stroke="var(--block)" stroke-width="${fs / 8}" stroke-dasharray="${fs / 2} ${fs / 3}"/>`);
+    if (layers.labels) out.push(`<text x="${x + w / 2}" y="${Y(y + h / 2) + fs * 0.35}" font-size="${fs}" fill="var(--block)" text-anchor="middle" font-weight="500">Blockage</text>`);
+  }
+
+  if (layers.trail && stage === "anneal") {
+    const upto = Math.floor(frame);
+    c.movable.forEach((m, k) => {
+      const mm = c.mac[m], pts = [];
+      for (let i = 0; i <= upto; i++) {
+        const p = c.frames[i].pl[k], [w, h] = size(mm, p[2]);
+        pts.push(`${p[0] + w / 2},${Y(p[1] + h / 2)}`);
+      }
+      out.push(`<polyline points="${pts.join(" ")}" fill="none" stroke="var(--lilac)" stroke-opacity="0.35" stroke-width="${fs / 7}" stroke-linejoin="round"/>`);
+    });
+  }
+
+  for (const m of fp.macros) {
+    const P = pl[m.name];
+    if (!P) continue;
+    const [w, h] = size(m, P[2]), x = P[0], y = P[1];
+    const ghost = stage === "points" && !m.fixed;
+    const hot = hover && hover.kind === "macro" && hover.name === m.name;
+    const stroke = hot ? "var(--lilac)" : m.fixed ? "var(--fixed)" : "var(--sram)";
+    if (layers.halo && G) out.push(`<rect x="${x - G}" y="${Y(y + h + G)}" width="${w + 2 * G}" height="${h + 2 * G}" rx="${fs / 3}" fill="none" stroke="var(--faint)" stroke-opacity=".7" stroke-width="${fs / 14}" stroke-dasharray="${fs / 3} ${fs / 4}"/>`);
+    out.push(`<rect data-macro="${m.name}" x="${x}" y="${Y(y + h)}" width="${w}" height="${h}" rx="${fs / 4}" fill="${ghost ? "none" : m.fixed ? "var(--fixed-fill)" : "url(#hs)"}" stroke="${stroke}" stroke-width="${fs / (hot ? 3 : 6)}" ${ghost ? `stroke-dasharray="${fs / 2}"` : 'filter="url(#lift)"'}/>`);
+    const [ox, oy] = xform(0, 0, m.w, m.h, P[2]);
+    const r = Math.min(w, h) * 0.13, sx = ox === 0 ? 1 : -1, sy = oy === 0 ? 1 : -1;
+    out.push(`<path d="M${x + ox} ${Y(y + oy)}h${sx * r}L${x + ox} ${Y(y + oy + sy * r)}z" fill="var(--origin)" pointer-events="none"/>`);
+    if (layers.pins) for (const [p] of m.pins) {
+      const q = termPos(C, pl, m.name, p);
+      top.push(`<rect x="${q[0] - fs / 4}" y="${Y(q[1]) - fs / 4}" width="${fs / 2}" height="${fs / 2}" rx="${fs / 10}" fill="var(--ink)" pointer-events="none"/>`);
+    }
+    if (layers.labels) {
+      const t = Math.min(fs * 1.5, h / 3, w / Math.max(3, m.name.length * 0.6));
+      top.push(`<text x="${x + w / 2}" y="${Y(y + h / 2)}" font-size="${t}" fill="var(--ink)" text-anchor="middle" font-weight="600" pointer-events="none" paint-order="stroke" stroke="var(--die)" stroke-width="${t / 4}">${m.name}</text>`);
+      if (h > fs * 3) top.push(`<text x="${x + w / 2}" y="${Y(y + h / 2) + t * 1.2}" font-size="${t * 0.7}" fill="var(--muted)" text-anchor="middle" pointer-events="none" paint-order="stroke" stroke="var(--die)" stroke-width="${t / 5}">${P[2]}${m.fixed ? ", fixed" : ""}</text>`);
+    }
+  }
+
+  const costs = fp.nets.map(n => netCost(c, pl, n));
+  if (layers.nets) fp.nets.forEach((n, i) => {
+    const { pts, box } = costs[i];
+    if (pts.length < 2) return;
+    const hot = hover && ((hover.kind === "net" && hover.name === n.name) || (hover.kind === "macro" && n.terms.some(t => t[0] === hover.name)));
+    const dim = hover && !hot;
+    const cx = pts.reduce((a, q) => a + q[0], 0) / pts.length, cy = pts.reduce((a, q) => a + q[1], 0) / pts.length;
+    const sw = fs * (0.1 + 0.42 * n.weight / c.wmax) * (hot ? 1.4 : 1);
+    let d = "";
+    for (const q of pts) d += `M${cx} ${Y(cy)}L${q[0]} ${Y(q[1])}`;
+    out.push(`<path data-net="${n.name}" d="${d}" stroke="${netColor(n.weight)}" stroke-width="${sw}" stroke-opacity="${dim ? 0.08 : hot ? 0.95 : 0.5}" fill="none" stroke-linecap="round"/>`);
+    if (hot && hover.kind === "net" && box)
+      out.push(`<rect x="${box[0]}" y="${Y(box[3])}" width="${box[2] - box[0]}" height="${box[3] - box[1]}" fill="${netColor(n.weight)}" fill-opacity=".06" stroke="${netColor(n.weight)}" stroke-width="${fs / 8}" stroke-dasharray="${fs / 2} ${fs / 3}" pointer-events="none"/>`);
+  });
+
+  out.push(...top);
+  for (const m of fp.macros) {
+    const P = pl[m.name];
+    if (!P) continue;
+    const [w, h] = size(m, P[2]);
+    const inset = Math.min(w, h) * 0.12;
+    out.push(`<rect data-macro="${m.name}" x="${P[0] + inset}" y="${Y(P[1] + h) + inset}" width="${Math.max(0, w - 2 * inset)}" height="${Math.max(0, h - 2 * inset)}" fill="transparent"/>`);
+  }
+
+  if (c.points && (layers.points || stage === "points")) c.movable.forEach((m, i) => {
+    const [x, y] = c.points[i];
+    out.push(`<circle cx="${x}" cy="${Y(y)}" r="${fs * 0.5}" fill="var(--ctrl)" stroke="var(--die)" stroke-width="${fs / 8}" pointer-events="none"/>`);
+  });
+
+  for (const [n, x, y] of fp.pads) {
+    const hot = hover && hover.kind === "net" && fp.nets.some(k => k.name === hover.name && k.terms.some(t => t[0] === null && t[1] === n));
+    out.push(`<rect x="${x - fs * 0.55}" y="${Y(y) - fs * 0.55}" width="${fs * 1.1}" height="${fs * 1.1}" rx="${fs / 5}" fill="var(--pad)" stroke="${hot ? "var(--ink)" : "var(--die)"}" stroke-width="${fs / 7}"/>`);
+    if (layers.labels) {
+      let tx = x, ty = Y(y) + fs * 2, a = "middle";
+      if (y >= H) ty = Y(y) - fs * 1.1;
+      else if (y > 0) { ty = Y(y) + fs * 0.35; if (x <= 0) { tx = x - fs * 1.1; a = "end"; } else { tx = x + fs * 1.1; a = "start"; } }
+      out.push(`<text x="${tx}" y="${ty}" font-size="${fs * 0.85}" fill="var(--muted)" text-anchor="${a}" font-weight="500" pointer-events="none">${n}</text>`);
+    }
+  }
+  plot.innerHTML = out.join("");
+  if (!view) fit();
+  if (view) plot.setAttribute("viewBox", view.join(" "));
+  side(pl, costs);
+  drawCursor();
+}
+
+function stageValue(pl) {
+  const c = C;
+  if (stage === "points") return { v: c.phi, label: "Quadratic wirelength Φ at the points", text: sci(c.phi), hp: false };
+  if (stage === "seed") return { v: c.packed.hpwl, label: "HPWL of the seed, packed from the origin" };
+  if (stage === "final") return { v: c.final.hpwl, label: "HPWL after annealing and clean-up" };
+  const f = c.frames[Math.min(Math.round(frame), c.frames.length - 1)];
+  if (f.cost != null) return { v: f.cost, label: "HPWL of the current state" };
+  return { v: hpwl(c, pl), label: legal(c, pl) ? "This move does not fit; showing the last state that did" : "Packed seed, before any state fits the core" };
+}
+
+function side(pl, costs) {
+  const c = C, sv = stageValue(pl);
+  $("#hpwl").textContent = sv.text || fmt(sv.v);
+  $("#hpwl-label").textContent = sv.label;
+  const lg = stage === "points" ? null : legal(c, pl);
+  const pill = $("#legal");
+  pill.style.display = lg === null ? "none" : "";
+  pill.className = "pill " + (lg ? "ok" : "no");
+  pill.textContent = lg ? "Legal placement" : "Not legal";
+  const showRef = c.ref && stage !== "points";
+  $("#refbox").style.display = showRef ? "" : "none";
+  if (showRef) {
+    const top = c.ref * 1.6;
+    $("#bar").style.width = Math.min(100, sv.v / top * 100) + "%";
+    $("#bar").style.background = sv.v <= 1.25 * c.ref ? "var(--good)" : "var(--bad)";
+    $("#bound").style.left = (1.25 / 1.6 * 100) + "%";
+    $("#ratio").textContent = (sv.v / c.ref).toFixed(3) + "× the reference";
+    $("#reflabel").textContent = "Bound " + fmt(1.25 * c.ref);
+  }
+  const rows = [];
+  if (stage === "anneal") {
+    const f = c.frames[Math.min(Math.round(frame), c.frames.length - 1)];
+    rows.push(["Moves tried", fmt(f.it)], ["Temperature", f.T >= 100 ? fmt(f.T) : f.T.toPrecision(3)], ["Best so far", f.best == null ? "None yet" : fmt(f.best)]);
+    if (c.ref) rows.push(["Reference", fmt(c.ref)]);
+  }
+  if (stage === "seed" && c.seed) {
+    rows.push(["Seed in the core", c.seed_placed ? fmt(c.seed_placed.hpwl) : "Does not fit"]);
+    if (c.ref_seed) rows.push(["Reference seed", fmt(c.ref_seed)]);
+    rows.push(["GP", c.seed.gp.join(" "), 1], ["GN", c.seed.gn.join(" "), 1]);
+  }
+  if (stage === "points") rows.push(["Movable macros", c.movable.length], ["Anchors", c.fp.pads.length + c.fixedNames.length]);
+  if (stage === "final") {
+    if (c.annealed) rows.push(["Before clean-up", fmt(c.annealed.hpwl)], ["Seed packed", fmt(c.packed.hpwl)]);
+    if (c.iterations) rows.push(["Moves tried", fmt(c.iterations)], ["Run time", c.seconds + " s"]);
+    if (c.ref) rows.push(["Reference", fmt(c.ref)]);
+  }
+  rows.push(["Core", `${c.fp.W} × ${c.fp.H} µm`], ["Halo", c.fp.halo + " µm"], ["Macros", `${c.fp.macros.length}, ${c.fixedNames.length} fixed`], ["Nets", c.fp.nets.length]);
+  $("#facts").innerHTML = rows.map(([a, b, w]) => `<div${w ? ' class="wide"' : ""}><dt>${a}</dt><dd>${b}</dd></div>`).join("");
+  const tops = c.fp.nets.map((n, i) => [n, costs[i].cost]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const mx = Math.max(1, tops.length ? tops[0][1] : 1);
+  $("#topnets").innerHTML = tops.map(([n, v]) => `<li data-net="${n.name}"><span>${n.name} <small>${n.weight}-bit</small></span><span>${fmt(v)}</span><span class="bar"><i style="width:${v / mx * 100}%;background:${netColor(n.weight)}"></i></span></li>`).join("");
+  inspect(pl, costs);
+}
+
+function inspect(pl, costs) {
+  const el = $("#inspect");
+  if (!hover) { el.innerHTML = "Hover a macro or a net on the floorplan, or a net in the list below."; return; }
+  const c = C;
+  if (hover.kind === "macro") {
+    const m = c.mac[hover.name], P = pl[m.name];
+    if (!P) return;
+    const [w, h] = size(m, P[2]);
+    const nets = c.fp.nets.map((n, i) => [n, costs[i].cost]).filter(([n]) => n.terms.some(t => t[0] === m.name));
+    const tot = nets.reduce((s, [, v]) => s + v, 0);
+    el.innerHTML = `<strong>${m.name}</strong><div class="kv">
+      <span>Position</span><span>(${fmt(P[0])}, ${fmt(P[1])})</span>
+      <span>Orientation</span><span>${P[2]}${m.fixed ? ", fixed" : ""}</span>
+      <span>Size</span><span>${w} × ${h} µm</span>
+      <span>Allowed</span><span>${m.orients.join(" ")}</span>
+      <span>Wiring</span><span>${nets.length} nets, ${fmt(tot)} HPWL</span></div>`;
+  } else {
+    const i = c.fp.nets.findIndex(n => n.name === hover.name);
+    const n = c.fp.nets[i], k = costs[i];
+    el.innerHTML = `<strong>${n.name}</strong><div class="kv">
+      <span>Width</span><span>${n.weight} bits</span>
+      <span>Terms</span><span>${n.terms.map(([m, p]) => m ? m + "." + p : p).join(", ")}</span>
+      ${k.box ? `<span>Bounding box</span><span>${fmt(k.box[2] - k.box[0])} × ${fmt(k.box[3] - k.box[1])} µm</span><span>HPWL</span><span>${fmt(k.cost)}</span>` : ""}</div>`;
+  }
+}
+
+function extent(c) {
+  let x0 = 0, y0 = 0, x1 = c.fp.W, y1 = c.fp.H;
+  const grow = pl => c.fp.macros.forEach(m => {
+    const P = pl[m.name];
+    if (!P) return;
+    const [w, h] = size(m, P[2]);
+    x0 = Math.min(x0, P[0]); y0 = Math.min(y0, P[1]);
+    x1 = Math.max(x1, P[0] + w); y1 = Math.max(y1, P[1] + h);
+  });
+  if (stage === "anneal") c.frames.forEach(f => grow(plMap(c, f.pl)));
+  else grow(currentPlacement());
+  return [x0, y0, x1, y1];
+}
+
+function fit() {
+  const r = plot.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const fs = C.scale / 60, lm = fs * 4.5, [x0, y0, x1, y1] = extent(C), H = C.fp.H;
+  const cw = x1 - x0 + 2 * lm, ch = y1 - y0 + 2 * lm;
+  const padT = r.width < 700 ? 64 : 58, padB = 16, padX = 16;
+  const k = Math.max(cw / Math.max(50, r.width - 2 * padX), ch / Math.max(50, r.height - padT - padB));
+  const left = x0 - lm - (r.width * k - cw) / 2;
+  const top = H - y1 - lm - padT * k - ((r.height - padT - padB) * k - ch) / 2;
+  view = [left, top, r.width * k, r.height * k];
+  plot.setAttribute("viewBox", view.join(" "));
+}
+
+function zoom(k, px, py) {
+  if (px === undefined) { px = view[0] + view[2] / 2; py = view[1] + view[3] / 2; }
+  view = [px - (px - view[0]) * k, py - (py - view[1]) * k, view[2] * k, view[3] * k];
+  plot.setAttribute("viewBox", view.join(" "));
+}
+
+function drawChart() {
+  const c = C;
+  if (!c.frames) {
+    chart.innerHTML = `<text x="12" y="64" fill="var(--muted)" font-size="13">This floorplan was opened from files, so there is no annealing run to replay.</text>`;
+    $("#tl-title").textContent = "No annealing run";
+    return;
+  }
+  $("#tl-title").textContent = `Annealing run, ${fmt(c.iterations)} moves in ${c.seconds} s`;
+  const Wc = Math.max(240, chart.clientWidth), Hc = Math.max(80, chart.clientHeight);
+  chart.setAttribute("viewBox", `0 0 ${Wc} ${Hc}`);
+  const f = c.frames, n = f.length;
+  const vals = f.flatMap(q => [q.cost, q.best]).filter(v => v != null);
+  if (c.ref) vals.push(c.ref, c.ref * 1.25);
+  vals.sort((a, b) => a - b);
+  const lo = vals[0] * 0.96, hi = Math.max(c.ref ? c.ref * 1.35 : 0, Math.min(vals[vals.length - 1], vals[Math.floor(vals.length * 0.97)] * 1.05));
+  const L = 62, R = 8, T = 6, B = 18;
+  const X = i => L + (Wc - L - R) * i / Math.max(1, n - 1);
+  const Yv = v => T + (Hc - T - B) * (1 - (Math.min(v, hi) - lo) / (hi - lo || 1));
+  const tl = Math.log(f[0].T), th = Math.log(f[n - 1].T);
+  const Yt = t => T + (Hc - T - B) * (Math.log(t) - tl) / ((th - tl) || 1);
+  const line = key => {
+    let d = "", pen = false;
+    f.forEach((q, i) => { if (q[key] == null) { pen = false; return; } d += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Yv(q[key]).toFixed(1); pen = true; });
+    return d;
+  };
+  let tArea = `M${X(0)} ${Hc - B}`;
+  f.forEach((q, i) => { tArea += `L${X(i).toFixed(1)} ${Yt(q.T).toFixed(1)}`; });
+  tArea += `L${X(n - 1)} ${Hc - B}Z`;
+  const short = Wc < 520;
+  const ticks = [lo, (lo + hi) / 2, hi].map(v => `<line x1="${L}" x2="${Wc - R}" y1="${Yv(v)}" y2="${Yv(v)}" stroke="var(--line)"/>${short ? "" : `<text x="${L - 8}" y="${Yv(v) + 4}" text-anchor="end" font-size="11" fill="var(--faint)">${fmt(v)}</text>`}`).join("");
+  const ref = c.ref ? `<line x1="${L}" x2="${Wc - R}" y1="${Yv(c.ref)}" y2="${Yv(c.ref)}" stroke="var(--good)" stroke-width="1.2"/><line x1="${L}" x2="${Wc - R}" y1="${Yv(c.ref * 1.25)}" y2="${Yv(c.ref * 1.25)}" stroke="var(--good)" stroke-dasharray="4 4" stroke-width="1.2"/>` : "";
+  chart.innerHTML = `${ticks}<path d="${tArea}" fill="var(--ctrl)" fill-opacity="0.16"/>${ref}
+    <path d="${line("cost")}" fill="none" stroke="var(--faint)" stroke-width="1" stroke-opacity="0.9"/>
+    <path d="${line("best")}" fill="none" stroke="var(--coral)" stroke-width="2.2" stroke-linejoin="round"/>
+    <text x="${L}" y="${Hc - 4}" font-size="11" fill="var(--faint)">Hot</text>
+    <text x="${Wc - R}" y="${Hc - 4}" font-size="11" fill="var(--faint)" text-anchor="end">Cold</text>
+    <line id="cursor" x1="${L}" x2="${L}" y1="${T}" y2="${Hc - B}" stroke="var(--ink)" stroke-width="1.5"/>
+    <circle id="cdot" cx="${L}" cy="0" r="4" fill="var(--coral)" stroke="var(--tile)" stroke-width="2"/>`;
+  chart.dataset.l = L; chart.dataset.r = Wc - R;
+  chart._Yv = Yv;
+  drawCursor();
+}
+
+function drawCursor() {
+  const cur = chart.querySelector("#cursor");
+  if (!cur || !C.frames) return;
+  const L = +chart.dataset.l, Rr = +chart.dataset.r, n = C.frames.length;
+  const fi = stage === "anneal" ? frame : stage === "final" ? n - 1 : 0;
+  const x = L + (Rr - L) * fi / Math.max(1, n - 1);
+  cur.setAttribute("x1", x); cur.setAttribute("x2", x);
+  const f = C.frames[Math.min(Math.round(fi), n - 1)];
+  const dot = chart.querySelector("#cdot");
+  if (f.best != null && chart._Yv) { dot.setAttribute("cx", x); dot.setAttribute("cy", chart._Yv(f.best)); dot.style.display = ""; }
+  else dot.style.display = "none";
+  scrub.value = fi;
+}
+
+function setStage(s) {
+  if (!C) return;
+  if (s !== "final" && !C.frames) s = "final";
+  stage = s;
+  view = null;
+  document.querySelectorAll(".step[data-stage]").forEach(b => b.setAttribute("aria-pressed", b.dataset.stage === s));
+  if (s !== "anneal") stopPlay();
+  render();
+}
+
+function stopPlay() { playing = false; $("#play-icon").innerHTML = PLAY; $("#play").setAttribute("aria-label", "Play annealing"); }
+
+function tick(t) {
+  if (!playing) return;
+  const dt = lastT ? (t - lastT) / 1000 : 0;
+  lastT = t;
+  frame += dt * 30 * speed;
+  if (frame >= C.frames.length - 1) { frame = C.frames.length - 1; stopPlay(); }
+  render();
+  if (playing) requestAnimationFrame(tick);
+}
+
+function stepValues() {
+  const c = C, has = !!c.frames;
+  $("#v-points").textContent = has ? "Φ " + sci(c.phi) : "Not available";
+  $("#v-seed").textContent = has ? fmt(c.packed.hpwl) + " HPWL" : "Not available";
+  $("#v-anneal").textContent = has ? fmt(c.annealed.hpwl) + " HPWL" : "Not available";
+  $("#v-final").textContent = fmt(c.final.hpwl) + " HPWL";
+  const tiles = [];
+  if (c.ref) tiles.push([(c.final.hpwl / c.ref).toFixed(3) + "<small>×</small>", `of the reference wirelength on ${c.name}; the bound is 1.25×`]);
+  else {
+    const area = c.fp.macros.reduce((s, m) => s + m.w * m.h, 0) / (c.fp.W * c.fp.H);
+    tiles.push([Math.round(area * 100) + "<small>%</small>", `of the ${c.fp.W} µm core is covered by ${c.fp.macros.length} macros`]);
+  }
+  if (has) {
+    tiles.push([(c.packed.hpwl / c.final.hpwl).toFixed(2) + "<small>×</small>", "shorter wiring than the packed seed"]);
+    const f = c.frames.filter(q => q.best != null), lo = Math.min(...f.map(q => q.best)), hi = Math.max(...f.map(q => q.best));
+    const pts = f.map((q, i) => `${(i / Math.max(1, f.length - 1) * 100).toFixed(1)},${(4 + 26 * (1 - (q.best - lo) / ((hi - lo) || 1))).toFixed(1)}`).join(" ");
+    tiles.push([fmt(c.iterations) + "<small>moves</small>", `tried in ${c.seconds} s of annealing`, `<svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--coral)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`]);
+  }
+  $("#tiles").innerHTML = tiles.map(([n, k, extra]) => `<div class="tile proof"><div class="num">${n}</div><div class="k">${k}</div>${extra || ""}</div>`).join("");
+}
+
+function selectCase(i) {
+  C = CASES[i];
+  view = null; hover = null; frame = 0;
+  const has = !!C.frames;
+  document.querySelectorAll(".step[data-stage]").forEach(b => { b.disabled = !has && b.dataset.stage !== "final"; });
+  $("#play").disabled = !has;
+  scrub.disabled = !has;
+  scrub.max = has ? C.frames.length - 1 : 0;
+  $("#key-ref").style.display = C.ref ? "" : "none";
+  stepValues();
+  drawChart();
+  setStage("final");
+}
+
+function fillCases() {
+  $("#case").innerHTML = CASES.map((c, i) => `<option value="${i}">${c.name}, ${c.fp.macros.length} macros</option>`).join("");
+}
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = "none"; }, 5000);
+}
+
+async function openFiles(list) {
+  const files = [...list];
+  const fpFile = files.find(f => f.name.endsWith(".fp"));
+  if (!fpFile) { toast("Choose a .fp file, with its placement file if you have one."); return; }
+  try {
+    const fp = parseFp(await fpFile.text());
+    const c = prepare({ name: fpFile.name.replace(/\.fp$/, "") + " (opened)", fp, movable: fp.macros.filter(m => !m.fixed).map(m => m.name) });
+    const plFile = files.find(f => f !== fpFile);
+    const pl = {};
+    if (plFile) for (const t of tokens(await plFile.text())) if (t.length === 4 && c.mac[t[0]]) pl[t[0]] = [+t[1], +t[2], t[3]];
+    let x = 0, y = 0, rowH = 0, missing = 0;
+    for (const m of c.movable) if (!pl[m]) {
+      const mm = c.mac[m];
+      if (x + mm.w > fp.W) { x = 0; y += rowH + fp.halo; rowH = 0; }
+      pl[m] = [x, y, "N"]; x += mm.w + fp.halo; rowH = Math.max(rowH, mm.h); missing++;
+    }
+    if (plFile && missing) toast(`${missing} macros are missing from ${plFile.name}; they are shown in rows from the corner.`);
+    const arr = c.movable.map(m => pl[m]);
+    const full = plMap(c, arr);
+    c.final = { pl: arr, hpwl: hpwl(c, full), legal: legal(c, full) };
+    CASES.push(c);
+    fillCases();
+    $("#case").value = CASES.length - 1;
+    selectCase(CASES.length - 1);
+  } catch (e) {
+    toast(`Could not read ${fpFile.name}: ${e.message}.`);
+  }
+}
+
+function toPlot(evt) {
+  const p = plot.createSVGPoint();
+  p.x = evt.clientX; p.y = evt.clientY;
+  return p.matrixTransform(plot.getScreenCTM().inverse());
+}
+
+plot.addEventListener("wheel", e => {
+  if (!C) return;
+  e.preventDefault();
+  const p = toPlot(e);
+  zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, p.x, p.y);
+}, { passive: false });
+
+let drag = null;
+plot.addEventListener("pointerdown", e => { if (!view) return; drag = { x: e.clientX, y: e.clientY, v: view.slice() }; plot.classList.add("dragging"); plot.setPointerCapture(e.pointerId); });
+plot.addEventListener("pointermove", e => {
+  if (drag) {
+    const r = plot.getBoundingClientRect(), k = Math.max(drag.v[2] / r.width, drag.v[3] / r.height);
+    view = [drag.v[0] - (e.clientX - drag.x) * k, drag.v[1] - (e.clientY - drag.y) * k, drag.v[2], drag.v[3]];
+    plot.setAttribute("viewBox", view.join(" "));
+    return;
+  }
+  const t = e.target, h = t.dataset && t.dataset.macro ? { kind: "macro", name: t.dataset.macro } : t.dataset && t.dataset.net ? { kind: "net", name: t.dataset.net } : null;
+  if (JSON.stringify(h) !== JSON.stringify(hover)) { hover = h; if (!playing) render(); }
+});
+const endDrag = () => { drag = null; plot.classList.remove("dragging"); };
+plot.addEventListener("pointerup", endDrag);
+plot.addEventListener("pointercancel", endDrag);
+plot.addEventListener("pointerleave", () => { if (hover) { hover = null; if (!playing) render(); } });
+plot.addEventListener("dblclick", fit);
+$("#zin").addEventListener("click", () => zoom(1 / 1.3));
+$("#zout").addEventListener("click", () => zoom(1.3));
+$("#zfit").addEventListener("click", fit);
+
+$("#topnets").addEventListener("mouseover", e => {
+  const li = e.target.closest("li");
+  if (li && (!hover || hover.name !== li.dataset.net)) { hover = { kind: "net", name: li.dataset.net }; if (!playing) render(); }
+});
+$("#topnets").addEventListener("mouseleave", () => { hover = null; if (!playing) render(); });
+
+document.querySelectorAll(".step[data-stage]").forEach(b => b.addEventListener("click", () => setStage(b.dataset.stage)));
+document.querySelectorAll("[data-layer]").forEach(b => b.addEventListener("change", () => { layers[b.dataset.layer] = b.checked; render(); }));
+document.querySelectorAll("[data-speed]").forEach(b => b.addEventListener("click", () => {
+  speed = +b.dataset.speed;
+  document.querySelectorAll("[data-speed]").forEach(o => o.setAttribute("aria-pressed", o === b));
+}));
+$("#case").addEventListener("change", e => selectCase(+e.target.value));
+$("#files").addEventListener("change", e => { openFiles(e.target.files); e.target.value = ""; });
+
+$("#play").addEventListener("click", () => {
+  if (!C || !C.frames) return;
+  if (playing) { stopPlay(); return; }
+  if (stage !== "anneal") setStage("anneal");
+  if (frame >= C.frames.length - 1) frame = 0;
+  playing = true; lastT = 0;
+  $("#play-icon").innerHTML = PAUSE;
+  $("#play").setAttribute("aria-label", "Pause");
+  requestAnimationFrame(tick);
+});
+scrub.addEventListener("input", () => { stopPlay(); if (stage !== "anneal") setStage("anneal"); frame = +scrub.value; render(); });
+chart.addEventListener("click", e => {
+  if (!C || !C.frames) return;
+  const r = chart.getBoundingClientRect(), vb = chart.viewBox.baseVal, x = (e.clientX - r.left) * vb.width / r.width;
+  const L = +chart.dataset.l, Rr = +chart.dataset.r;
+  frame = Math.max(0, Math.min(C.frames.length - 1, (x - L) / (Rr - L) * (C.frames.length - 1)));
+  stopPlay(); setStage("anneal");
+});
+document.addEventListener("keydown", e => {
+  if (!C || !C.frames) return;
+  const tag = e.target.tagName;
+  if (tag === "SELECT" || (tag === "INPUT" && e.target.type !== "checkbox") || tag === "BUTTON" && e.code === "Space") return;
+  if (e.code === "Space") { e.preventDefault(); $("#play").click(); }
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    stopPlay(); if (stage !== "anneal") setStage("anneal");
+    frame = Math.max(0, Math.min(C.frames.length - 1, Math.round(frame) + (e.key === "ArrowRight" ? 1 : -1)));
+    render();
+  }
+});
+function fitRail() {
+  const rail = $(".rail"), h = $(".rail h1");
+  if (!getComputedStyle(h).writingMode.startsWith("vertical")) { h.style.fontSize = ""; return; }
+  h.style.fontSize = "100px";
+  const len = h.getBoundingClientRect().height;
+  const size = Math.min(100 * (rail.clientHeight - 30) / len, rail.clientWidth * 1.05);
+  h.style.fontSize = Math.max(40, size).toFixed(1) + "px";
+}
+const ro3 = new ResizeObserver(fitRail);
+ro3.observe($(".rail"));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitRail);
+const ro = new ResizeObserver(() => { if (C) drawChart(); });
+ro.observe(chart);
+const ro2 = new ResizeObserver(() => { if (C) fit(); });
+ro2.observe(plot);
+
+const num = s => +String(s).replace(/[^0-9.\-]/g, "");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const SEEDCOL = { quadratic: "var(--coral)", centroid: "var(--lilac)", random: "var(--ctrl)" };
+
+function barRows(items, max, color, base = 0) {
+  return `<div class="rows">${items.map(([lab, v, txt, col]) => `<div class="row"><span class="lab">${esc(lab)}</span><span class="track"><i style="width:${Math.max(1, (v - base) / ((max - base) || 1) * 100).toFixed(1)}%;background:${col || color}"></i></span><span class="val">${txt}</span></div>`).join("")}</div>`;
+}
+
+function lineChart(svg, o) {
+  const Wc = Math.max(240, svg.clientWidth), Hc = Math.max(160, svg.clientHeight);
+  svg.setAttribute("viewBox", `0 0 ${Wc} ${Hc}`);
+  const L = 70, R = 14, T = 12, B = 40;
+  const tx = v => o.xlog ? Math.log10(v) : v, ty = v => o.ylog ? Math.log10(v) : v;
+  let [x0, x1] = o.xr.map(tx), [y0, y1] = o.yr.map(ty);
+  if (o.xrev) [x0, x1] = [x1, x0];
+  const X = v => L + (Wc - L - R) * (tx(v) - x0) / ((x1 - x0) || 1);
+  const Y = v => T + (Hc - T - B) * (1 - (ty(Math.min(Math.max(v, o.yr[0]), o.yr[1])) - y0) / ((y1 - y0) || 1));
+  const out = [];
+  for (const v of o.yticks) out.push(`<line x1="${L}" x2="${Wc - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--edge)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--faint)" font-family="var(--mono)">${o.yfmt(v)}</text>`);
+  for (const v of o.xticks) out.push(`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${Hc - B}" stroke="var(--edge)" stroke-opacity=".5"/><text x="${X(v)}" y="${Hc - B + 16}" text-anchor="middle" font-size="11" fill="var(--faint)" font-family="var(--mono)">${o.xfmt(v)}</text>`);
+  out.push(`<text x="${(L + Wc - R) / 2}" y="${Hc - 6}" text-anchor="middle" font-size="12" fill="var(--muted)">${o.xlab}</text>`);
+  for (const h of o.hlines || []) out.push(`<line x1="${L}" x2="${Wc - R}" y1="${Y(h.y)}" y2="${Y(h.y)}" stroke="${h.color}" stroke-width="1.3" ${h.dash ? 'stroke-dasharray="5 4"' : ""}/><text x="${Wc - R - 4}" y="${Y(h.y) + (h.below ? 14 : -5)}" text-anchor="end" font-size="11" fill="${h.color}" font-family="var(--mono)">${h.label}</text>`);
+  for (const s of o.series) {
+    out.push(`<polyline points="${s.pts.map(([a, b]) => `${X(a).toFixed(1)},${Y(b).toFixed(1)}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="${s.width || 2}" stroke-linejoin="round"/>`);
+    if (s.dots) for (const [a, b] of s.pts) out.push(`<circle cx="${X(a)}" cy="${Y(b)}" r="3.2" fill="${s.color}"/>`);
+  }
+  svg.innerHTML = out.join("");
+}
+
+function drawResultCharts() {
+  const R = RESULTS;
+  if (!R || !document.body.classList.contains("show-results")) return;
+  const tr = $("#c-trace");
+  if (tr && R.trace) {
+    const best = Math.min(...R.trace.map(r => r[2]));
+    const ref = (CASES.find(c => c.name === "d4") || {}).ref;
+    const cur = R.trace.slice(1).map(r => r[1]).sort((a, b) => a - b);
+    const hi = Math.max(Math.min(cur[Math.floor(cur.length * 0.97)], best * 2.2), best * 1.5, ref ? ref * 1.35 : 0);
+    const lo = Math.min(best, ref || best) * 0.94;
+    const Ts = R.trace.map(r => r[0]), tmax = Math.max(...Ts), tmin = Math.min(...Ts);
+    const xt = [];
+    for (let e = Math.ceil(Math.log10(tmin)); e <= Math.floor(Math.log10(tmax)); e++) xt.push(10 ** e);
+    const step = 10 ** Math.floor(Math.log10((hi - lo) / 3)), yt = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) yt.push(v);
+    lineChart(tr, {
+      xr: [tmin, tmax], yr: [lo, hi], xlog: true, xrev: true, xticks: xt, yticks: yt.slice(0, 6),
+      xfmt: v => v >= 1 ? fmt(v) : String(v), yfmt: v => fmt(v), xlab: "Temperature, log scale, cooling from left to right",
+      hlines: ref ? [{ y: ref, color: "var(--good)", label: "reference " + fmt(ref), below: true }, { y: ref * 1.25, color: "var(--good)", dash: 1, label: "1.25 bound" }] : [],
+      series: [{ pts: R.trace.map(r => [r[0], r[1]]), color: "var(--faint)", width: 1 }, { pts: R.trace.map(r => [r[0], r[2]]), color: "var(--coral)", width: 2.4 }]
+    });
+  }
+  const lc = $("#c-lcs");
+  if (lc && R.lcs) {
+    const ns = R.lcs.map(r => r[0]), vs = R.lcs.flatMap(r => [r[1], r[2]]);
+    const ylo = 10 ** Math.floor(Math.log10(Math.min(...vs))), yhi = 10 ** Math.ceil(Math.log10(Math.max(...vs)));
+    const yt = [];
+    for (let v = ylo; v <= yhi * 1.01; v *= 10) yt.push(v);
+    lineChart(lc, {
+      xr: [Math.min(...ns), Math.max(...ns)], yr: [ylo, yhi], xlog: true, ylog: true, xticks: ns, yticks: yt,
+      xfmt: v => String(v), yfmt: v => (v >= 1 ? fmt(v) : String(+v.toPrecision(1))) + " ms", xlab: "Number of macros, log scale",
+      series: [{ pts: R.lcs.map(r => [r[0], r[1]]), color: "var(--coral)", width: 2.4, dots: 1 }, { pts: R.lcs.map(r => [r[0], r[2]]), color: "var(--lilac)", width: 2.4, dots: 1 }]
+    });
+  }
+}
+
+function renderResults() {
+  const R = RESULTS, box = $("#results");
+  if (!R) { box.innerHTML = `<div class="tile finding wide"><h3>No results were built into this page</h3><p>Run generate.py from the repository so it can read experiments/results.</p></div>`; return; }
+  const tiles = [];
+  if (R.report1 && R.report1[0]) {
+    const rows = R.report1[0].rows.filter(r => r[1]);
+    const first = num(rows[0][1]), last = num(rows[rows.length - 1][1]);
+    const max = Math.max(...rows.map(r => num(r[1])));
+    const ori = R.report1[1];
+    tiles.push(`<article class="tile finding" id="r1"><div class="fhead"><span>01, Report 1, d4</span><span class="who">Engine, Salma</span></div>
+      <h3>Annealing makes the seed fit the core and cuts its wiring ${(first / last).toFixed(2)}×</h3>
+      ${barRows(rows.map(r => [r[0].replace(/\s*\(.*\)$/, ""), num(r[1]), fmt(num(r[1])) + ", " + r[2].split(":")[0], /not legal/.test(r[2]) ? "var(--brick)" : "var(--coral)"]), max)}
+      <p>The quadratic seed packs the four SRAMs into one row that is too wide for the 980 µm core. Annealing stacks them two by two around the decoder and mux and reaches the reference exactly.</p>
+      ${ori ? `<div class="sub">Orientations, seed and final</div><table class="mini"><tr>${ori.head.map(h => `<th>${esc(h)}</th>`).join("")}</tr>${ori.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>` : ""}
+    </article>`);
+  }
+  if (R.trace) {
+    const best = Math.min(...R.trace.map(r => r[2]));
+    const hit = R.trace.find(r => r[2] <= best * 1.001);
+    tiles.push(`<article class="tile finding" id="r2"><div class="fhead"><span>02, Report 2, d4</span><span class="who">Engine, Salma</span></div>
+      <h3>The best placement is reached by T ≈ ${fmt(hit[0])}; the cold half only confirms it</h3>
+      <div class="keys2"><span><i style="background:var(--faint)"></i>current state</span><span><i style="background:var(--coral)"></i>best so far</span><span><i style="background:var(--good)"></i>reference, 1.25 bound</span></div>
+      <div class="chartbox"><svg id="c-trace" aria-label="HPWL against temperature"></svg></div>
+      <p>While hot, the state jumps between layouts, and the first ones do not fit the core. The best value falls in steps and then stays flat, so a shorter schedule would give the same answer sooner.</p>
+    </article>`);
+  }
+  if (R.phi && R.phi.length) {
+    const [t1, t2, t3] = R.phi;
+    const p1 = t1.rows.map(r => [r[0].replace(/\s*\(.*\)$/, ""), num(r[1]), num(r[2])]);
+    const pmax = Math.max(...p1.map(r => r[1])), hmax = Math.max(...p1.map(r => r[2]));
+    const o = t2 ? t2.rows.map(r => [r[0], num(r[2])]) : [];
+    const omax = Math.max(1, ...o.map(r => r[1]));
+    tiles.push(`<article class="tile finding" id="r3"><div class="fhead"><span>03, Report 3, d4</span><span class="who">Seed, Marina</span></div>
+      <h3>Φ and HPWL rank the same placements differently</h3>
+      <div class="split"><div><div class="sub">Φ, at macro centres</div>${barRows(p1.map(r => [r[0], r[1], sci(r[1])]), pmax, "var(--ctrl)")}</div>
+      <div><div class="sub">HPWL, at pins</div>${barRows(p1.map(r => [r[0], r[2], fmt(r[2])]), hmax, "var(--coral)")}</div></div>
+      ${o.length ? `<div class="sub">${esc(t2.title.replace(/^\d+\.\s*/, ""))}</div>${barRows(o.map(([a, v]) => [a, v, fmt(v)]), omax, "var(--lilac)")}<p>Φ stays the same for every orientation because flipping does not move a macro's centre; HPWL changes because every SRAM pin sits on one edge.</p>` : ""}
+    </article>`);
+  }
+  if (R.seeds && R.seeds.length) {
+    const fps = [...new Set(R.seeds.map(r => r.floorplan))];
+    const methods = [...new Set(R.seeds.map(r => r.method))];
+    const get = (f, m) => R.seeds.find(r => r.floorplan === f && r.method === m);
+    const packed = [], after = [];
+    let spread = 0;
+    for (const f of fps) {
+      const q = get(f, "quadratic");
+      const bests = methods.map(m => num(get(f, m).best_hpwl));
+      spread = Math.max(spread, Math.max(...bests) / Math.min(...bests) - 1);
+      for (const m of methods) {
+        const r = get(f, m);
+        packed.push([`${f}, ${m}`, num(r.packed_hpwl) / num(q.packed_hpwl), (num(r.packed_hpwl) / num(q.packed_hpwl)).toFixed(2) + "×", SEEDCOL[m]]);
+        after.push([`${f}, ${m}`, num(r.best_hpwl) / num(q.best_hpwl), (num(r.best_hpwl) / num(q.best_hpwl)).toFixed(3) + "×", SEEDCOL[m]]);
+      }
+    }
+    const pm = Math.max(...packed.map(r => r[1])), am = Math.max(...after.map(r => r[1]));
+    const ab = Math.min(...after.map(r => r[1])) - (am - Math.min(...after.map(r => r[1]))) * 0.6 - 0.002;
+    const big = fps[fps.length - 1], qr = get(big, "random"), qq = get(big, "quadratic");
+    tiles.push(`<article class="tile finding wide" id="r4"><div class="fhead"><span>04, Seed alternatives on ${fps.length} floorplans</span><span class="who">Seed, Marina</span></div>
+      <h3>The quadratic seed starts far ahead on large arrays; after annealing all three seeds land within ${(spread * 100).toFixed(1)} %</h3>
+      <div class="keys2">${methods.map(m => `<span><i style="background:${SEEDCOL[m] || "var(--muted)"}"></i>${m}</span>`).join("")}</div>
+      <div class="split"><div><div class="sub">Packed seed HPWL, relative to quadratic</div>${barRows(packed, pm)}</div>
+      <div><div class="sub">Best HPWL after annealing, relative to quadratic; bars start at ${ab.toFixed(3)}×</div>${barRows(after, am, "", ab)}</div></div>
+      <p>On ${esc(big)}, a random seed packs ${(num(qr.packed_hpwl) / num(qq.packed_hpwl)).toFixed(2)}× longer than the quadratic one. Annealing closes most of that gap, so the seed's value is a better starting point, and it grows with the size of the array.</p>
+    </article>`);
+  }
+  if (R.lcs) {
+    const cross = R.lcs.find(r => r[2] < r[1]), lastr = R.lcs[R.lcs.length - 1];
+    tiles.push(`<article class="tile finding wide" id="r5"><div class="fhead"><span>05, Engine alternative, LCS packing (Tang, Tian and Wong, DATE 2000)</span><span class="who">Engine, Salma</span></div>
+      <h3>LCS packing gives the same coordinates and wins from ${cross ? cross[0] : "?"} macros up, ${(lastr[1] / lastr[2]).toFixed(0)}× faster at ${fmt(lastr[0])}</h3>
+      <div class="keys2"><span><i style="background:var(--coral)"></i>O(n²) packer, pack.py</span><span><i style="background:var(--lilac)"></i>O(n log n) LCS packer</span></div>
+      <div class="chartbox"><svg id="c-lcs" aria-label="Packing time against number of macros"></svg></div>
+      <p>For the course floorplans, up to 21 macros, the simple packer is as fast or faster, so place keeps it. The LCS packer pays off on chips with hundreds of macros.</p>
+    </article>`);
+  }
+  box.innerHTML = tiles.join("");
+  drawResultCharts();
+}
+
+function setView(v) {
+  const res = v === "results";
+  document.body.classList.toggle("show-results", res);
+  document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === v));
+  if (res) { stopPlay(); renderResults(); }
+  else if (C) { view = null; render(); drawChart(); }
+  try { history.replaceState(null, "", res ? "#results" : location.pathname + location.search); } catch (e) {}
+}
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+document.querySelectorAll("[data-target]").forEach(b => b.addEventListener("click", () => {
+  const el = document.getElementById(b.dataset.target);
+  if (el) el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  document.querySelectorAll("[data-target]").forEach(o => o.setAttribute("aria-pressed", o === b));
+}));
+const ro4 = new ResizeObserver(drawResultCharts);
+ro4.observe($("#results"));
+
+CASES.forEach(prepare);
+fillCases();
+if (CASES.length) {
+  const q = new URLSearchParams(location.hash.slice(1));
+  const ci = Math.min(CASES.length - 1, Math.max(0, +(q.get("case") || 0)));
+  $("#case").value = ci;
+  selectCase(ci);
+  if (q.get("stage")) setStage(q.get("stage"));
+  if (q.get("frame")) { frame = Math.min(C.frames.length - 1, +q.get("frame")); setStage("anneal"); }
+  if (location.hash === "#results") setView("results");
+} else {
+  document.querySelectorAll(".step[data-stage], #play").forEach(b => { b.disabled = true; });
+  plot.innerHTML = `<text x="50%" y="50%" text-anchor="middle" fill="var(--muted)" font-size="16">Open a .fp file and a placement file to view them.</text>`;
+}
+}
+</script>
+</body>
+</html>
