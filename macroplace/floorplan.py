@@ -88,9 +88,12 @@ class Floorplan:
         return (X, Y, w, h)
 
 
+ORDER = {".core": 0, ".halo": 0, ".pad": 0, ".macro": 0, ".pin": 1, ".fixed": 1, ".blockage": 1, ".net": 1}
+
+
 def parse(path):
     fp = Floorplan()
-    for t in tokens(path):
+    for t in sorted(tokens(path), key=lambda t: ORDER.get(t[0], 2)):
         k = t[0]
         if k == ".core":
             fp.W, fp.H = int(t[1]), int(t[2])
