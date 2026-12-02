@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" width="760" height="460" font-family="Helvetica, Arial, sans-serif" font-size="13">
+<rect width="760" height="460" fill="white"/>
+<text x="80" y="30" font-size="18" font-weight="bold">Packing time against number of macros</text>
+<line x1="80" x2="730" y1="396.0" y2="396.0" stroke="#e5e7eb"/>
+<text x="72" y="400.0" text-anchor="end" fill="#4b5563">0.001 ms</text>
+<line x1="80" x2="730" y1="339.3" y2="339.3" stroke="#e5e7eb"/>
+<text x="72" y="343.3" text-anchor="end" fill="#4b5563">0.01 ms</text>
+<line x1="80" x2="730" y1="282.7" y2="282.7" stroke="#e5e7eb"/>
+<text x="72" y="286.7" text-anchor="end" fill="#4b5563">0.1 ms</text>
+<line x1="80" x2="730" y1="226.0" y2="226.0" stroke="#e5e7eb"/>
+<text x="72" y="230.0" text-anchor="end" fill="#4b5563">1 ms</text>
+<line x1="80" x2="730" y1="169.3" y2="169.3" stroke="#e5e7eb"/>
+<text x="72" y="173.3" text-anchor="end" fill="#4b5563">10 ms</text>
+<line x1="80" x2="730" y1="112.7" y2="112.7" stroke="#e5e7eb"/>
+<text x="72" y="116.7" text-anchor="end" fill="#4b5563">100 ms</text>
+<line x1="80" x2="730" y1="56.0" y2="56.0" stroke="#e5e7eb"/>
+<text x="72" y="60.0" text-anchor="end" fill="#4b5563">1000 ms</text>
+<line x1="80.0" x2="80.0" y1="56" y2="396" stroke="#f1f5f9"/>
+<text x="80.0" y="416" text-anchor="middle" fill="#4b5563">8</text>
+<line x1="161.2" x2="161.2" y1="56" y2="396" stroke="#f1f5f9"/>
+<text x="161.2" y="416" text-anchor="middle" fill="#4b5563">16</text>
+<line x1="242.5" x2="242.5" y1="56" y2="396" stroke="#f1f5f9"/>
+<text x="242.5" y="416" text-anchor="middle" fill="#4b5563">32</text>
+<line x1="323.7" x2="323.7" y1="56" y2="396" stroke="#f1f5f9"/>
+<text x="323.7" y="416" text-anchor="middle" fill="#4b5563">64</text>
+<line x1="405.0" x2="405.0" y1="56" y2="396" stroke="#f1f5f9"/>
+<text x="405.0" y="416" text-anchor="middle" fill="#4b5563">128</text>
+<line x1="486.2" x2="486.2" y1="56" y2="396" stroke="#f1f5f9"/>
+<text x="486.2" y="416" text-anchor="middle" fill="#4b5563">256</text>
+<line x1="567.5" x2="567.5" y1="56" y2="396" stroke="#f1f5f9"/>
+<text x="567.5" y="416" text-anchor="middle" fill="#4b5563">512</text>
+<line x1="648.8" x2="648.8" y1="56" y2="396" stroke="#f1f5f9"/>
+<text x="648.8" y="416" text-anchor="middle" fill="#4b5563">1024</text>
+<line x1="730.0" x2="730.0" y1="56" y2="396" stroke="#f1f5f9"/>
+<text x="730.0" y="416" text-anchor="middle" fill="#4b5563">2048</text>
+<line x1="80" x2="730" y1="396" y2="396" stroke="#111827"/>
+<line x1="80" x2="80" y1="56" y2="396" stroke="#111827"/>
+<text x="405.0" y="440" text-anchor="middle">Number of macros n (log scale)</text>
+<text transform="translate(20 226.0) rotate(-90)" text-anchor="middle">Time per packing (log scale)</text>
+<polyline points="80.0,341.0 161.2,312.3 242.5,279.0 323.7,245.0 405.0,208.3 486.2,171.9 567.5,133.9 648.8,104.2 730.0,66.4" fill="none" stroke="#c2410c" stroke-width="2.5"/>
+<circle cx="80.0" cy="341.0" r="3.5" fill="#c2410c"/>
+<circle cx="161.2" cy="312.3" r="3.5" fill="#c2410c"/>
+<circle cx="242.5" cy="279.0" r="3.5" fill="#c2410c"/>
+<circle cx="323.7" cy="245.0" r="3.5" fill="#c2410c"/>
+<circle cx="405.0" cy="208.3" r="3.5" fill="#c2410c"/>
+<circle cx="486.2" cy="171.9" r="3.5" fill="#c2410c"/>
+<circle cx="567.5" cy="133.9" r="3.5" fill="#c2410c"/>
+<circle cx="648.8" cy="104.2" r="3.5" fill="#c2410c"/>
+<circle cx="730.0" cy="66.4" r="3.5" fill="#c2410c"/>
+<polyline points="80.0,326.1 161.2,307.7 242.5,289.9 323.7,268.6 405.0,247.8 486.2,228.7 567.5,207.3 648.8,188.6 730.0,165.1" fill="none" stroke="#1d5e95" stroke-width="2.5"/>
+<circle cx="80.0" cy="326.1" r="3.5" fill="#1d5e95"/>
+<circle cx="161.2" cy="307.7" r="3.5" fill="#1d5e95"/>
+<circle cx="242.5" cy="289.9" r="3.5" fill="#1d5e95"/>
+<circle cx="323.7" cy="268.6" r="3.5" fill="#1d5e95"/>
+<circle cx="405.0" cy="247.8" r="3.5" fill="#1d5e95"/>
+<circle cx="486.2" cy="228.7" r="3.5" fill="#1d5e95"/>
+<circle cx="567.5" cy="207.3" r="3.5" fill="#1d5e95"/>
+<circle cx="648.8" cy="188.6" r="3.5" fill="#1d5e95"/>
+<circle cx="730.0" cy="165.1" r="3.5" fill="#1d5e95"/>
+<rect x="88" y="60" width="230" height="52" fill="white" stroke="#e5e7eb"/>
+<line x1="98" x2="124" y1="70" y2="70" stroke="#c2410c" stroke-width="2.5"/>
+<text x="132" y="74">O(n²) packer, pack.py</text>
+<line x1="98" x2="124" y1="92" y2="92" stroke="#1d5e95" stroke-width="2.5"/>
+<text x="132" y="96">O(n log n) LCS packer</text>
+</svg>
