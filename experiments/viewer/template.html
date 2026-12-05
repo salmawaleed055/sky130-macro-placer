@@ -167,7 +167,7 @@ button { cursor: pointer; }
 .proof { display: flex; flex-direction: column; gap: 6px; }
 .proof .k { font-family: var(--mono); font-size: 12px; color: var(--muted); line-height: 1.45; }
 .proof .num { font-family: var(--display); font-stretch: 125%; color: var(--accent); font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: var(--ink); }
-.proof .num small { font-size: 15px; color: var(--muted); font-weight: 400; margin-left: 4px; letter-spacing: 0; }
+.proof .num small { font-family: var(--sans); font-stretch: 100%; font-size: 15px; color: var(--muted); font-weight: 400; margin-left: 4px; letter-spacing: 0; }
 .proof svg { display: block; width: 100%; height: 34px; }
 
 .canvas { grid-area: canvas; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
@@ -248,7 +248,7 @@ button { cursor: pointer; }
     grid-template-areas: "rail" "top" "index" "canvas" "time" "side";
   }
   .rail { margin: 0 -12px; justify-content: flex-start; padding: 22px 16px 18px; background: linear-gradient(90deg, #831843, #C2185B 45%, #F06292 80%, #FADCE7); }
-  .rail h1 { writing-mode: horizontal-tb; transform: none; font-size: clamp(56px, 13vw, 120px) !important; line-height: .85; }
+  .rail h1 { writing-mode: horizontal-tb; transform: none; font-size: clamp(28px, 10.5vw, 120px) !important; line-height: .85; }
   .rail p { position: static; writing-mode: horizontal-tb; transform: none; margin-top: 8px; }
   .rail { flex-direction: column; align-items: flex-start; }
   .index { overflow: visible; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
@@ -1078,7 +1078,7 @@ function drawResultCharts() {
     lineChart(lc, {
       xr: [Math.min(...ns), Math.max(...ns)], yr: [ylo, yhi], xlog: true, ylog: true, xticks: ns, yticks: yt,
       xfmt: v => String(v), yfmt: v => (v >= 1 ? fmt(v) : String(+v.toPrecision(1))) + " ms", xlab: "Number of macros, log scale",
-      series: [{ pts: R.lcs.map(r => [r[0], r[1]]), color: "var(--coral)", width: 2.4, dots: 1 }, { pts: R.lcs.map(r => [r[0], r[2]]), color: "var(--lilac)", width: 2.4, dots: 1 }]
+      series: [{ pts: R.lcs.map(r => [r[0], r[1]]), color: "var(--coral)", width: 2.4, dots: 1 }, { pts: R.lcs.map(r => [r[0], r[2]]), color: "var(--data)", width: 2.4, dots: 1 }]
     });
   }
 }
@@ -1153,7 +1153,7 @@ function renderResults() {
     const cross = R.lcs.find(r => r[2] < r[1]), lastr = R.lcs[R.lcs.length - 1];
     tiles.push(`<article class="tile finding wide" id="r5"><div class="fhead"><span>05, Engine alternative, LCS packing (Tang, Tian and Wong, DATE 2000)</span><span class="who">Engine, Salma</span></div>
       <h3>LCS packing gives the same coordinates and wins from ${cross ? cross[0] : "?"} macros up, ${(lastr[1] / lastr[2]).toFixed(0)}× faster at ${fmt(lastr[0])}</h3>
-      <div class="keys2"><span><i style="background:var(--coral)"></i>O(n²) packer, pack.py</span><span><i style="background:var(--lilac)"></i>O(n log n) LCS packer</span></div>
+      <div class="keys2"><span><i style="background:var(--coral)"></i>O(n²) packer, pack.py</span><span><i style="background:var(--data)"></i>O(n log n) LCS packer</span></div>
       <div class="chartbox"><svg id="c-lcs" aria-label="Packing time against number of macros"></svg></div>
       <p>For the course floorplans, up to 21 macros, the simple packer is as fast or faster, so place keeps it. The LCS packer pays off on chips with hundreds of macros.</p>
     </article>`);
