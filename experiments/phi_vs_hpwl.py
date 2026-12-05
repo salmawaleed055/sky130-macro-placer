@@ -54,7 +54,9 @@ def main():
     fp = floorplan.parse(a.fp)
     name = os.path.splitext(os.path.basename(a.fp))[0]
 
-    pts = quad.quadratic_place(fp)
+    # the printed points, as `run.py quad` then `run.py seed` see them
+    pts = {m: (float(x), float(y)) for m, x, y in
+           (l.split() for l in quad.format_points(quad.quadratic_place(fp)).splitlines())}
     gp, gn, orient = seed.make_seed(fp, pts)
     packed = dict(fp.fixed)
     packed.update(pack.pack_floorplan(fp, gp, gn, orient))
@@ -73,8 +75,10 @@ def main():
         L.append(f"| {label} | {quad.phi(fp, pos):,.0f} | {evaluate.hpwl(fp, pl):,} | "
                  f"{'yes' if evaluate.check_legal(fp, pl)[0] else 'no'} |")
     L += ["", "The quadratic points have the smallest Phi by construction, but they overlap. "
-          "Annealing lowers HPWL while Phi goes up: the two objectives rank the "
-          "placements differently.", ""]
+          "The legal annealed placement has a much larger Phi than the points, and the "
+          "packed seed has a larger Phi and HPWL than both: Phi and HPWL agree that "
+          "annealing improves on the packed seed, but they rank the illegal points "
+          "and the legal result very differently.", ""]
 
     # 2. Orientation: Phi cannot see it, HPWL can.
     m = max((mm for mm in fp.movable if len(fp.macros[mm].orients) > 1),
