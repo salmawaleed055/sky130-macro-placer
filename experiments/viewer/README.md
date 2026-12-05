@@ -75,14 +75,14 @@ The page works down to phone width; there the title turns horizontal and the pan
 
 | Item | Colour |
 |---|---|
-| SRAM, decoder or read mux | Mauve block, dusty pink outline |
+| SRAM, decoder or read mux | Pale pink block, magenta outline |
 | Fixed macro | Grey block |
-| Blockage | Brick, dashed |
-| Pad | Peach square |
-| N-frame origin (shows the orientation) | Lilac corner |
-| 16-bit data bus | Coral line |
-| Address | Lilac line |
-| Control and enables | Indigo line |
+| Blockage | Burnt orange, dashed |
+| Pad | Amber square |
+| N-frame origin (shows the orientation) | Indigo corner |
+| 16-bit data bus | Indigo line |
+| Address | Teal line |
+| Control and enables | Dusty mauve line |
 
 Line width grows with the bus width.
 

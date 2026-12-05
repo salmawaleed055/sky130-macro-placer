@@ -6,46 +6,47 @@
 <title>SRAM macro placer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100..125,400..900;1,100..125,400..900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  color-scheme: dark;
-  --field: #2e1a2f;
-  --tile: #3a2139;
-  --tile-2: #452643;
-  --edge: #5c3557;
-  --bg: #07060f;
-  --panel: #07060f;
-  --raised: #3a2139;
-  --line: #4d2c4a;
-  --ink: #f6e7e6;
-  --muted: #c9a9b4;
-  --faint: #8f6a80;
-  --die: #0d0a18;
-  --grid: #171126;
-  --sram: #c98ba6;
-  --sram-fill: #3a1d33;
-  --sram-hatch: #4c2340;
-  --fixed: #9c8aa6;
-  --fixed-fill: #221a2c;
-  --block: #c4565a;
-  --block-fill: #2a0f16;
-  --data: #d2685c;
-  --addr: #e9c6e6;
-  --ctrl: #6f7cf2;
-  --pad: #f2b49c;
-  --origin: #e9c6e6;
-  --accent: #d2685c;
-  --accent-ink: #160b14;
-  --good: #9fd8b5;
-  --bad: #ff8a80;
-  --coral: #d2685c;
-  --brick: #943b40;
-  --mauve: #6a3550;
-  --lilac: #e9c6e6;
-  --sky: #2b3bcc;
-  --sans: "Inter Tight", "Segoe UI", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+  --field: #FBF1F5;
+  --tile: #FFFBFD;
+  --tile-2: #F9E3EC;
+  --edge: #F2D3E0;
+  --bg: #FFFFFF;
+  --panel: #FFFFFF;
+  --raised: #FFFBFD;
+  --line: #F2DCE5;
+  --ink: #2A1020;
+  --muted: #5A3D4B;
+  --faint: #9A7A88;
+  --die: #FFFFFF;
+  --grid: #FBF0F4;
+  --sram: #C2185B;
+  --sram-fill: #FCE4EE;
+  --sram-hatch: #F6CFE0;
+  --fixed: #7E6A74;
+  --fixed-fill: #EFE8EC;
+  --block: #C2410C;
+  --block-fill: #FCE9DD;
+  --data: #3F3CBB;
+  --addr: #0E9F8E;
+  --ctrl: #B59AA7;
+  --pad: #D99A00;
+  --origin: #3F3CBB;
+  --accent: #C2185B;
+  --accent-ink: #FFFFFF;
+  --good: #15803D;
+  --bad: #DC2626;
+  --coral: #C2185B;
+  --brick: #C2410C;
+  --mauve: #9D174D;
+  --lilac: #C2185B;
+  --sky: #C2185B;
+  --sans: "Inter", "Segoe UI", system-ui, sans-serif;
+  --display: "Archivo", "Segoe UI", Arial, sans-serif;
+  --mono: "Inter", "Segoe UI", system-ui, sans-serif;
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body { margin: 0; height: 100%; }
@@ -73,18 +74,26 @@ button { cursor: pointer; }
   align-items: flex-end;
   justify-content: flex-end;
   padding: 12px 4px 14px 0;
-  background: linear-gradient(180deg, var(--sky) 0%, #7d4fa8 38%, var(--mauve) 70%, var(--field) 100%);
+  background: linear-gradient(180deg, #831843 0%, #C2185B 35%, #F06292 72%, #FADCE7 100%);
   overflow: hidden;
+}
+.rail::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 900' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='white' stroke-opacity='.28' stroke-width='.6'%3E%3Cpath d='M10 0C-20 260 130 420 40 900'/%3E%3Cpath d='M16 0C-14 260 136 420 46 900'/%3E%3Cpath d='M22 0C-8 260 142 420 52 900'/%3E%3Cpath d='M28 0C-2 260 148 420 58 900'/%3E%3Cpath d='M34 0C4 260 154 420 64 900'/%3E%3Cpath d='M40 0C10 260 160 420 70 900'/%3E%3Cpath d='M46 0C16 260 166 420 76 900'/%3E%3Cpath d='M52 0C22 260 172 420 82 900'/%3E%3Cpath d='M58 0C28 260 178 420 88 900'/%3E%3Cpath d='M64 0C34 260 184 420 94 900'/%3E%3Cpath d='M70 0C40 260 190 420 100 900'/%3E%3Cpath d='M76 0C46 260 196 420 106 900'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 .rail h1 {
   margin: 0;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-weight: 700;
+  font-family: var(--display);
+  font-stretch: 125%;
+  font-style: italic;
+  font-weight: 800;
   font-size: 100px;
   line-height: .8;
-  letter-spacing: -0.05em;
-  color: var(--ink);
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+  position: relative;
   white-space: nowrap;
 }
 .rail p {
@@ -93,7 +102,7 @@ button { cursor: pointer; }
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   font-size: 11px;
-  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  color: rgba(255, 255, 255, .9); z-index: 1;
   white-space: nowrap;
 }
 
@@ -103,7 +112,7 @@ button { cursor: pointer; }
   padding: 12px 0 12px 4px;
 }
 .mark { display: flex; align-items: baseline; gap: 10px; margin-right: auto; white-space: nowrap; }
-.mark b { font-weight: 600; font-size: 15px; }
+.mark b { font-family: var(--display); font-stretch: 125%; font-weight: 800; font-size: 15px; color: var(--accent); }
 .mark span { color: var(--muted); font-size: 14px; }
 .select {
   appearance: none;
@@ -123,7 +132,7 @@ button { cursor: pointer; }
   white-space: nowrap;
   cursor: pointer;
 }
-.cta:hover { background: var(--lilac); }
+.cta:hover { background: #9D174D; color: #FFFFFF; }
 .cta input { display: none; }
 
 .index { grid-area: index; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-bottom: 10px; }
@@ -157,8 +166,8 @@ button { cursor: pointer; }
 .step:disabled { opacity: .35; cursor: default; }
 .proof { display: flex; flex-direction: column; gap: 6px; }
 .proof .k { font-family: var(--mono); font-size: 12px; color: var(--muted); line-height: 1.45; }
-.proof .num { font-size: 38px; font-weight: 300; letter-spacing: -0.03em; line-height: 1; color: var(--ink); }
-.proof .num small { font-size: 15px; color: var(--muted); font-weight: 400; margin-left: 4px; letter-spacing: 0; }
+.proof .num { font-family: var(--display); font-stretch: 125%; color: var(--accent); font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: var(--ink); }
+.proof .num small { font-family: var(--sans); font-stretch: 100%; font-size: 15px; color: var(--muted); font-weight: 400; margin-left: 4px; letter-spacing: 0; }
 .proof svg { display: block; width: 100%; height: 34px; }
 
 .canvas { grid-area: canvas; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
@@ -187,7 +196,7 @@ button { cursor: pointer; }
 .side { grid-area: side; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-bottom: 10px; }
 .side h2, .tl-head h2 { margin: 0 0 10px; font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--muted); }
 .result .lab { color: var(--muted); font-size: 13px; }
-.result .big { font-size: clamp(34px, 3.2vw, 48px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.05; margin: 4px 0 8px; }
+.result .big { font-family: var(--display); font-stretch: 115%; color: var(--ink); font-size: clamp(32px, 3vw, 44px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; margin: 4px 0 8px; }
 .pill { display: inline-flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 12px; border-radius: 999px; padding: 2px 10px; }
 .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .pill.ok { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
@@ -217,7 +226,7 @@ button { cursor: pointer; }
 .time { grid-area: time; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; margin: 10px 0 12px; }
 .transport { display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .play { width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--coral); color: var(--accent-ink); display: grid; place-items: center; }
-.play:hover { background: var(--lilac); }
+.play:hover { background: #9D174D; }
 .play:disabled { opacity: .35; cursor: default; }
 .speed { display: flex; background: var(--tile); border: 1px solid var(--edge); border-radius: 999px; overflow: hidden; }
 .speed button { border: 0; background: none; padding: 2px 8px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
@@ -238,8 +247,8 @@ button { cursor: pointer; }
     grid-template-rows: auto auto auto 64vh auto auto;
     grid-template-areas: "rail" "top" "index" "canvas" "time" "side";
   }
-  .rail { margin: 0 -12px; justify-content: flex-start; padding: 22px 16px 18px; background: linear-gradient(90deg, var(--sky), #7d4fa8 45%, var(--mauve) 80%, var(--field)); }
-  .rail h1 { writing-mode: horizontal-tb; transform: none; font-size: clamp(56px, 13vw, 120px) !important; line-height: .85; }
+  .rail { margin: 0 -12px; justify-content: flex-start; padding: 22px 16px 18px; background: linear-gradient(90deg, #831843, #C2185B 45%, #F06292 80%, #FADCE7); }
+  .rail h1 { writing-mode: horizontal-tb; transform: none; font-size: clamp(28px, 10.5vw, 120px) !important; line-height: .85; }
   .rail p { position: static; writing-mode: horizontal-tb; transform: none; margin-top: 8px; }
   .rail { flex-direction: column; align-items: flex-start; }
   .index { overflow: visible; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
@@ -265,7 +274,7 @@ body.show-results { grid-template-areas: "rail top top top" "rail index res res"
 .finding.wide { grid-column: 1 / -1; }
 .fhead { display: flex; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .fhead .who { color: var(--lilac); white-space: nowrap; }
-.finding h3 { margin: 0; font-size: clamp(20px, 1.8vw, 26px); font-weight: 500; line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
+.finding h3 { margin: 0; font-family: var(--display); font-stretch: 112%; color: var(--ink); font-size: clamp(19px, 1.7vw, 24px); font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
 .finding p { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 68ch; }
 .rows { display: flex; flex-direction: column; gap: 8px; }
 .row { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; font-size: 13px; }
@@ -294,7 +303,7 @@ body.show-results { grid-template-areas: "rail top top top" "rail index res res"
 </head>
 <body>
 <section class="rail">
-  <h1>Placement</h1>
+  <h1>PLACEMENT</h1>
   <p>Sequence pair and annealing, SKY130</p>
 </section>
 
@@ -997,7 +1006,8 @@ function fitRail() {
   if (!getComputedStyle(h).writingMode.startsWith("vertical")) { h.style.fontSize = ""; return; }
   h.style.fontSize = "100px";
   const len = h.getBoundingClientRect().height;
-  const size = Math.min(100 * (rail.clientHeight - 30) / len, rail.clientWidth * 1.05);
+  const tag = $(".rail p").getBoundingClientRect().height || 0;
+  const size = Math.min(100 * (rail.clientHeight - 60 - tag) / len, rail.clientWidth * 1.05);
   h.style.fontSize = Math.max(40, size).toFixed(1) + "px";
 }
 const ro3 = new ResizeObserver(fitRail);
@@ -1010,7 +1020,7 @@ ro2.observe(plot);
 
 const num = s => +String(s).replace(/[^0-9.\-]/g, "");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const SEEDCOL = { quadratic: "var(--coral)", centroid: "var(--lilac)", random: "var(--ctrl)" };
+const SEEDCOL = { quadratic: "var(--accent)", centroid: "#F3A6C3", random: "var(--data)" };
 
 function barRows(items, max, color, base = 0) {
   return `<div class="rows">${items.map(([lab, v, txt, col]) => `<div class="row"><span class="lab">${esc(lab)}</span><span class="track"><i style="width:${Math.max(1, (v - base) / ((max - base) || 1) * 100).toFixed(1)}%;background:${col || color}"></i></span><span class="val">${txt}</span></div>`).join("")}</div>`;
@@ -1068,7 +1078,7 @@ function drawResultCharts() {
     lineChart(lc, {
       xr: [Math.min(...ns), Math.max(...ns)], yr: [ylo, yhi], xlog: true, ylog: true, xticks: ns, yticks: yt,
       xfmt: v => String(v), yfmt: v => (v >= 1 ? fmt(v) : String(+v.toPrecision(1))) + " ms", xlab: "Number of macros, log scale",
-      series: [{ pts: R.lcs.map(r => [r[0], r[1]]), color: "var(--coral)", width: 2.4, dots: 1 }, { pts: R.lcs.map(r => [r[0], r[2]]), color: "var(--lilac)", width: 2.4, dots: 1 }]
+      series: [{ pts: R.lcs.map(r => [r[0], r[1]]), color: "var(--coral)", width: 2.4, dots: 1 }, { pts: R.lcs.map(r => [r[0], r[2]]), color: "var(--data)", width: 2.4, dots: 1 }]
     });
   }
 }
@@ -1143,7 +1153,7 @@ function renderResults() {
     const cross = R.lcs.find(r => r[2] < r[1]), lastr = R.lcs[R.lcs.length - 1];
     tiles.push(`<article class="tile finding wide" id="r5"><div class="fhead"><span>05, Engine alternative, LCS packing (Tang, Tian and Wong, DATE 2000)</span><span class="who">Engine, Salma</span></div>
       <h3>LCS packing gives the same coordinates and wins from ${cross ? cross[0] : "?"} macros up, ${(lastr[1] / lastr[2]).toFixed(0)}× faster at ${fmt(lastr[0])}</h3>
-      <div class="keys2"><span><i style="background:var(--coral)"></i>O(n²) packer, pack.py</span><span><i style="background:var(--lilac)"></i>O(n log n) LCS packer</span></div>
+      <div class="keys2"><span><i style="background:var(--coral)"></i>O(n²) packer, pack.py</span><span><i style="background:var(--data)"></i>O(n log n) LCS packer</span></div>
       <div class="chartbox"><svg id="c-lcs" aria-label="Packing time against number of macros"></svg></div>
       <p>For the course floorplans, up to 21 macros, the simple packer is as fast or faster, so place keeps it. The LCS packer pays off on chips with hundreds of macros.</p>
     </article>`);
