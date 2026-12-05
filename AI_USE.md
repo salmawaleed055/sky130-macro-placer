@@ -6,7 +6,7 @@ AI was used only for reading inputs, printing output, test scripts, input genera
 
 
 
-## Salma Waleed (Student A)
+## Salma Elmarakby (Student A)
 
 | Date | Tool | What was asked | What was kept |
 |---|---|---|---|
