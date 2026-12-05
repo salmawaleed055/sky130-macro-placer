@@ -27,7 +27,10 @@ def main():
 
     fp = floorplan.parse(a.fp)
     name = os.path.splitext(os.path.basename(a.fp))[0]
-    pts = quad.quadratic_place(fp)
+    # Round-trip the points through the printed format, exactly as `run.py quad`
+    # then `run.py seed` do, so near-ties in the orientation match the graded seed.
+    pts = {m: (float(x), float(y)) for m, x, y in
+           (l.split() for l in quad.format_points(quad.quadratic_place(fp)).splitlines())}
     gp, gn, orient = seed.make_seed(fp, pts)
 
     packed = with_fixed(fp, pack.pack_floorplan(fp, gp, gn, orient))

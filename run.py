@@ -1,5 +1,4 @@
 import sys
-
 from macroplace import floorplan
 
 USAGE = """usage:

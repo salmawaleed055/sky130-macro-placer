@@ -15,30 +15,30 @@
 <rect x="649.5" y="659.5" width="7.0" height="7.0" fill="#212529"><title>dec.e1</title></rect>
 <rect x="637.5" y="659.5" width="7.0" height="7.0" fill="#212529"><title>dec.e2</title></rect>
 <rect x="625.5" y="659.5" width="7.0" height="7.0" fill="#212529"><title>dec.e3</title></rect>
-<rect x="482.0" y="668.0" width="398" height="317" fill="none" stroke="#868e96" stroke-width="1.40" stroke-dasharray="4.7"/>
-<rect x="487" y="673" width="388" height="307" fill="#dbe4ff" stroke="#1c3d8c" stroke-width="2.33"/>
-<polygon points="875,673 838.16,673 875,709.8399999999999" fill="#e03131"/>
-<text x="681.0" y="826.5" font-size="18.2" text-anchor="middle" font-weight="bold">m0_0</text>
-<text x="681.0" y="846.5" font-size="14.0" text-anchor="middle">S</text>
-<rect x="778.5" y="669.5" width="7.0" height="7.0" fill="#212529"><title>m0_0.di_l</title></rect>
-<rect x="776.5" y="669.5" width="7.0" height="7.0" fill="#212529"><title>m0_0.do_l</title></rect>
-<rect x="682.5" y="669.5" width="7.0" height="7.0" fill="#212529"><title>m0_0.ad</title></rect>
-<rect x="667.5" y="669.5" width="7.0" height="7.0" fill="#212529"><title>m0_0.en</title></rect>
-<rect x="657.5" y="669.5" width="7.0" height="7.0" fill="#212529"><title>m0_0.ctl</title></rect>
-<rect x="578.5" y="669.5" width="7.0" height="7.0" fill="#212529"><title>m0_0.do_h</title></rect>
-<rect x="576.5" y="669.5" width="7.0" height="7.0" fill="#212529"><title>m0_0.di_h</title></rect>
 <rect x="482.0" y="311.0" width="398" height="317" fill="none" stroke="#868e96" stroke-width="1.40" stroke-dasharray="4.7"/>
 <rect x="487" y="316" width="388" height="307" fill="#dbe4ff" stroke="#1c3d8c" stroke-width="2.33"/>
 <polygon points="875,623 838.16,623 875,586.1600000000001" fill="#e03131"/>
-<text x="681.0" y="469.5" font-size="18.2" text-anchor="middle" font-weight="bold">m0_1</text>
+<text x="681.0" y="469.5" font-size="18.2" text-anchor="middle" font-weight="bold">m0_0</text>
 <text x="681.0" y="489.5" font-size="14.0" text-anchor="middle">FN</text>
-<rect x="778.5" y="619.5" width="7.0" height="7.0" fill="#212529"><title>m0_1.di_l</title></rect>
-<rect x="776.5" y="619.5" width="7.0" height="7.0" fill="#212529"><title>m0_1.do_l</title></rect>
-<rect x="682.5" y="619.5" width="7.0" height="7.0" fill="#212529"><title>m0_1.ad</title></rect>
-<rect x="667.5" y="619.5" width="7.0" height="7.0" fill="#212529"><title>m0_1.en</title></rect>
-<rect x="657.5" y="619.5" width="7.0" height="7.0" fill="#212529"><title>m0_1.ctl</title></rect>
-<rect x="578.5" y="619.5" width="7.0" height="7.0" fill="#212529"><title>m0_1.do_h</title></rect>
-<rect x="576.5" y="619.5" width="7.0" height="7.0" fill="#212529"><title>m0_1.di_h</title></rect>
+<rect x="778.5" y="619.5" width="7.0" height="7.0" fill="#212529"><title>m0_0.di_l</title></rect>
+<rect x="776.5" y="619.5" width="7.0" height="7.0" fill="#212529"><title>m0_0.do_l</title></rect>
+<rect x="682.5" y="619.5" width="7.0" height="7.0" fill="#212529"><title>m0_0.ad</title></rect>
+<rect x="667.5" y="619.5" width="7.0" height="7.0" fill="#212529"><title>m0_0.en</title></rect>
+<rect x="657.5" y="619.5" width="7.0" height="7.0" fill="#212529"><title>m0_0.ctl</title></rect>
+<rect x="578.5" y="619.5" width="7.0" height="7.0" fill="#212529"><title>m0_0.do_h</title></rect>
+<rect x="576.5" y="619.5" width="7.0" height="7.0" fill="#212529"><title>m0_0.di_h</title></rect>
+<rect x="482.0" y="668.0" width="398" height="317" fill="none" stroke="#868e96" stroke-width="1.40" stroke-dasharray="4.7"/>
+<rect x="487" y="673" width="388" height="307" fill="#dbe4ff" stroke="#1c3d8c" stroke-width="2.33"/>
+<polygon points="875,673 838.16,673 875,709.8399999999999" fill="#e03131"/>
+<text x="681.0" y="826.5" font-size="18.2" text-anchor="middle" font-weight="bold">m0_1</text>
+<text x="681.0" y="846.5" font-size="14.0" text-anchor="middle">S</text>
+<rect x="778.5" y="669.5" width="7.0" height="7.0" fill="#212529"><title>m0_1.di_l</title></rect>
+<rect x="776.5" y="669.5" width="7.0" height="7.0" fill="#212529"><title>m0_1.do_l</title></rect>
+<rect x="682.5" y="669.5" width="7.0" height="7.0" fill="#212529"><title>m0_1.ad</title></rect>
+<rect x="667.5" y="669.5" width="7.0" height="7.0" fill="#212529"><title>m0_1.en</title></rect>
+<rect x="657.5" y="669.5" width="7.0" height="7.0" fill="#212529"><title>m0_1.ctl</title></rect>
+<rect x="578.5" y="669.5" width="7.0" height="7.0" fill="#212529"><title>m0_1.do_h</title></rect>
+<rect x="576.5" y="669.5" width="7.0" height="7.0" fill="#212529"><title>m0_1.di_h</title></rect>
 <rect x="84.0" y="351.0" width="398" height="317" fill="none" stroke="#868e96" stroke-width="1.40" stroke-dasharray="4.7"/>
 <rect x="89" y="356" width="388" height="307" fill="#dbe4ff" stroke="#1c3d8c" stroke-width="2.33"/>
 <polygon points="89,663 125.84,663 89,626.1600000000001" fill="#e03131"/>
@@ -77,15 +77,15 @@
 <rect x="523.5" y="629.5" width="7.0" height="7.0" fill="#212529"><title>mux0.oh</title></rect>
 <g stroke="#2a6fdb" stroke-width="5.06" stroke-opacity="0.55"><title>addr (weight 10)</title>
 <line x1="450.8" y1="722.4" x2="326" y2="980"/>
-<line x1="450.8" y1="722.4" x2="686" y2="673"/>
 <line x1="450.8" y1="722.4" x2="686" y2="623"/>
+<line x1="450.8" y1="722.4" x2="686" y2="673"/>
 <line x1="450.8" y1="722.4" x2="278" y2="663"/>
 <line x1="450.8" y1="722.4" x2="278" y2="673"/>
 </g>
 <g stroke="#d9480f" stroke-width="1.91" stroke-opacity="0.55"><title>ctl (weight 2)</title>
 <line x1="472.6" y1="722.4" x2="435" y2="980"/>
-<line x1="472.6" y1="722.4" x2="661" y2="673"/>
 <line x1="472.6" y1="722.4" x2="661" y2="623"/>
+<line x1="472.6" y1="722.4" x2="661" y2="673"/>
 <line x1="472.6" y1="722.4" x2="303" y2="663"/>
 <line x1="472.6" y1="722.4" x2="303" y2="673"/>
 </g>
@@ -99,12 +99,12 @@
 <line x1="592.5" y1="806.5" x2="641" y2="633"/>
 </g>
 <g stroke="#e8590c" stroke-width="1.51" stroke-opacity="0.55"><title>en0 (weight 1)</title>
-<line x1="668.0" y1="668.0" x2="665" y2="663"/>
-<line x1="668.0" y1="668.0" x2="671" y2="673"/>
+<line x1="668.0" y1="643.0" x2="665" y2="663"/>
+<line x1="668.0" y1="643.0" x2="671" y2="623"/>
 </g>
 <g stroke="#1098ad" stroke-width="1.51" stroke-opacity="0.55"><title>en1 (weight 1)</title>
-<line x1="662.0" y1="643.0" x2="653" y2="663"/>
-<line x1="662.0" y1="643.0" x2="671" y2="623"/>
+<line x1="662.0" y1="668.0" x2="653" y2="663"/>
+<line x1="662.0" y1="668.0" x2="671" y2="673"/>
 </g>
 <g stroke="#c2255c" stroke-width="1.51" stroke-opacity="0.55"><title>en2 (weight 1)</title>
 <line x1="467.0" y1="663.0" x2="641" y2="663"/>
@@ -116,18 +116,18 @@
 </g>
 <g stroke="#74b816" stroke-width="7.42" stroke-opacity="0.55"><title>din0l (weight 16)</title>
 <line x1="407.2" y1="722.4" x2="108" y2="980"/>
-<line x1="407.2" y1="722.4" x2="782" y2="673"/>
 <line x1="407.2" y1="722.4" x2="782" y2="623"/>
+<line x1="407.2" y1="722.4" x2="782" y2="673"/>
 <line x1="407.2" y1="722.4" x2="182" y2="663"/>
 <line x1="407.2" y1="722.4" x2="182" y2="673"/>
 </g>
 <g stroke="#f08c00" stroke-width="7.42" stroke-opacity="0.55"><title>rd0_0l (weight 16)</title>
-<line x1="681.5" y1="668.0" x2="780" y2="673"/>
-<line x1="681.5" y1="668.0" x2="583" y2="663"/>
+<line x1="681.5" y1="643.0" x2="780" y2="623"/>
+<line x1="681.5" y1="643.0" x2="583" y2="663"/>
 </g>
 <g stroke="#2a6fdb" stroke-width="7.42" stroke-opacity="0.55"><title>rd0_1l (weight 16)</title>
-<line x1="669.5" y1="643.0" x2="780" y2="623"/>
-<line x1="669.5" y1="643.0" x2="559" y2="663"/>
+<line x1="669.5" y1="668.0" x2="780" y2="673"/>
+<line x1="669.5" y1="668.0" x2="559" y2="663"/>
 </g>
 <g stroke="#d9480f" stroke-width="7.42" stroke-opacity="0.55"><title>rd0_2l (weight 16)</title>
 <line x1="359.5" y1="663.0" x2="184" y2="663"/>
@@ -143,18 +143,18 @@
 </g>
 <g stroke="#e8590c" stroke-width="7.42" stroke-opacity="0.55"><title>din0h (weight 16)</title>
 <line x1="429.0" y1="722.4" x2="217" y2="980"/>
-<line x1="429.0" y1="722.4" x2="580" y2="673"/>
 <line x1="429.0" y1="722.4" x2="580" y2="623"/>
+<line x1="429.0" y1="722.4" x2="580" y2="673"/>
 <line x1="429.0" y1="722.4" x2="384" y2="663"/>
 <line x1="429.0" y1="722.4" x2="384" y2="673"/>
 </g>
 <g stroke="#1098ad" stroke-width="7.42" stroke-opacity="0.55"><title>rd0_0h (weight 16)</title>
-<line x1="582.5" y1="668.0" x2="582" y2="673"/>
-<line x1="582.5" y1="668.0" x2="583" y2="663"/>
+<line x1="582.5" y1="643.0" x2="582" y2="623"/>
+<line x1="582.5" y1="643.0" x2="583" y2="663"/>
 </g>
 <g stroke="#c2255c" stroke-width="7.42" stroke-opacity="0.55"><title>rd0_1h (weight 16)</title>
-<line x1="570.5" y1="643.0" x2="582" y2="623"/>
-<line x1="570.5" y1="643.0" x2="559" y2="663"/>
+<line x1="570.5" y1="668.0" x2="582" y2="673"/>
+<line x1="570.5" y1="668.0" x2="559" y2="663"/>
 </g>
 <g stroke="#5f3dc4" stroke-width="7.42" stroke-opacity="0.55"><title>rd0_2h (weight 16)</title>
 <line x1="458.5" y1="663.0" x2="382" y2="663"/>
