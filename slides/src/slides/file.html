@@ -1,0 +1,21 @@
+<section id="file" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<div class="split">
+<div class="col-l">
+<h2>THE FLOORPLAN FILE</h2>
+<table class="kv">
+<tr><th>Line</th><th>Meaning</th></tr>
+<tr><td>.core W H</td><td>chip area from (0, 0)</td></tr>
+<tr><td>.halo G</td><td>minimum gap between macros</td></tr>
+<tr><td>.pad n x y</td><td>fixed pad on the edge</td></tr>
+<tr><td>.macro m w h SYM</td><td>size and allowed turns</td></tr>
+<tr><td>.pin m p x y</td><td>pin in the N frame</td></tr>
+<tr><td>.fixed / .blockage</td><td>pre-placed macro, keep-out</td></tr>
+<tr><td>.net n W terms</td><td>W wires between terms</td></tr>
+</table>
+</div>
+<div class="col-r"><img class="pic" src="images/d4-empty.png" alt="draw picture of d4.fp: a 980 by 980 core, a blockage in the top right corner and eight pads along the bottom edge" style="width:820px;height:700px"></div>
+</div>
+<div class="foot"><span class="owner">Salma and Marina</span><span>CSCE 3304 Project 2, Option 2&#8195;03</span></div>
+<aside>d4.fp: core 980 by 980, a blockage top right, eight pads on the bottom edge, four SRAMs plus a decoder and a read mux. Picture made with our draw command on an empty placement.</aside>
+</section>

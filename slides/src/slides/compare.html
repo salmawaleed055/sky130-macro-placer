@@ -1,0 +1,15 @@
+<section id="compare" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<h2>WHY THE WINNERS WIN</h2>
+<table class="res">
+<tr><th>Alternative</th><th>Quality</th><th>Run time</th><th>Wins because</th></tr>
+<tr><td>O(n²) packer (kept)</td><td>same coordinates</td><td>fastest below 32 macros</td><td>no tree overhead on small inputs</td></tr>
+<tr><td>LCS packer</td><td>same coordinates</td><td>10× at 256, 55× at 2,048</td><td>O(n log n) grows slowly</td></tr>
+<tr><td>Quadratic seed (kept)</td><td>best start: 1.00×</td><td>1.8 ms on g4x4</td><td>uses every net at once</td></tr>
+<tr><td>Centroid seed</td><td>1.16× packed on g4x4</td><td>2.0 ms</td><td>ignores macro–macro nets</td></tr>
+<tr><td>Random seed</td><td>2.03× packed on g4x4</td><td>0.05 ms</td><td>no information at all</td></tr>
+</table>
+<p class="note below">After annealing, every seed lands within 1.7 %: the annealer, not the seed, decides the final quality on arrays this small.</p>
+<div class="foot"><span class="owner">Salma and Marina</span><span>CSCE 3304 Project 2, Option 2&#8195;22</span></div>
+<aside>Where each loses: LCS on tiny inputs, quadratic on tiny floorplans where annealing hides it, and random everywhere before annealing.</aside>
+</section>

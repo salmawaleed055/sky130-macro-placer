@@ -1,0 +1,12 @@
+<section id="why" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<h2 class="w12">SRAM ARRAYS NEED SHORT WIRES TO THE PADS</h2>
+<div class="cards3">
+<div class="card"><p class="num">16</p><h3>Wide buses</h3><p>Each 32-bit lane is two 16-bit buses. A long bus costs 16 long wires, so nets carry a weight.</p></div>
+<div class="card"><p class="num">388×307</p><h3>Big, rigid blocks</h3><p>A CF_SRAM_1024x32 macro is 388 × 307 µm with all seven pins on one edge, so how it is turned matters.</p></div>
+<div class="card"><p class="num">10 µm</p><h3>Halos and pads</h3><p>Macros keep a 10 µm halo, avoid blockages and stay in the core, while the pads sit fixed on its edge.</p></div>
+</div>
+<p class="lede below">Goal: place every macro so the weighted wirelength (HPWL) is as small as possible and every rule holds.</p>
+<div class="foot"><span class="owner">Salma and Marina</span><span>CSCE 3304 Project 2, Option 2&#8195;02</span></div>
+<aside>Why it matters: macros are large and their placement fixes most of the long wiring. Wide buses multiply every extra micron.</aside>
+</section>

@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Macro placement in a floorplan, full deck</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+html, body { margin: 0; height: 100%; background: #2A1020; overflow: hidden; }
+#deck { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+#deck > section { position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; display: none; }
+#deck > section.on { display: block; }
+#deck > section > aside { display: none; }
+#deck .t1, #deck .t2 { white-space: nowrap; }
+#notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 30vh; overflow: auto; margin: 0;
+  padding: 12px 20px; background: rgba(42,16,32,.94); color: #FBF1F5; font: 15px/1.5 Inter, system-ui, sans-serif; display: none; }
+body.notes #notes { display: block; }
+#count { position: fixed; right: 14px; bottom: 10px; font: 13px Inter, system-ui, sans-serif; color: #F2D3E0; opacity: .7; }
+body.notes #count { display: none; }
+@media print {
+  html, body { overflow: visible; background: none; }
+  #deck { position: static; transform: none !important; width: auto; height: auto; }
+  #deck > section { position: relative; display: block; width: 1920px; height: 1080px; page-break-after: always; }
+  #notes, #count { display: none !important; }
+}
+@page { size: 1920px 1080px; margin: 0; }
+</style>
+<style>
+section {
+  background: #FBF1F5;
+  color: #2A1020;
+  font-family: 'Inter', Arial, sans-serif;
+  font-size: 28px;
+  line-height: 1.45;
+  padding: 128px 128px 160px;
+}
+section.cover { padding: 128px; background: #FBF1F5; }
+section.alt { background: #FDF7FA; }
+
+.deco-r { position: absolute; top: 0; right: -60px; width: 560px; height: 1080px; object-fit: fill; }
+.deco-r.faint { opacity: .5; }
+.deco-b { position: absolute; top: -360px; left: 760px; width: 640px; height: 640px; }
+.deco-b.big { top: 80px; left: 1000px; width: 920px; height: 920px; }
+.deco-c { position: absolute; left: -60px; bottom: -40px; width: 900px; height: 560px; object-fit: fill; }
+
+h1, h2 {
+  font-family: 'Archivo', Arial, sans-serif;
+  font-stretch: 125%;
+  font-weight: 800;
+  color: #C2185B;
+  margin: 0;
+  letter-spacing: -0.005em;
+}
+h2 { font-size: 64px; line-height: 1.04; margin-bottom: 56px; max-width: 1500px; }
+h2.w12 { max-width: 1300px; }
+h3 {
+  font-family: 'Archivo', Arial, sans-serif;
+  font-stretch: 110%;
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 1.15;
+  color: #2A1020;
+  margin: 0 0 14px;
+}
+p { margin: 0; font-size: 30px; color: #5A3D4B; }
+b { color: #2A1020; font-weight: 600; }
+
+.cover-text { position: absolute; left: 128px; top: 250px; width: 1300px; }
+.kicker { font-size: 28px; color: #9D174D; font-weight: 600; margin-bottom: 36px; }
+.t1 { font-size: 120px; line-height: 1.0; font-style: italic; }
+.t2 { font-size: 120px; line-height: 1.0; font-style: italic; color: #2A1020; }
+.cover-sub { font-size: 36px; color: #3A2030; margin-top: 40px; width: 1000px; }
+.cover-meta { position: absolute; left: 128px; bottom: 150px; width: 1100px; }
+.cover-meta p { font-size: 28px; color: #3A2030; margin-bottom: 6px; }
+.cover-meta .url { color: #9D174D; font-weight: 600; margin-top: 14px; }
+
+.foot {
+  position: absolute; left: 128px; bottom: 64px; width: 1664px;
+  display: flex; justify-content: space-between;
+  font-size: 24px; color: #7A5F6C;
+}
+.foot .owner { color: #9D174D; font-weight: 600; }
+
+.split { display: flex; gap: 64px; align-items: flex-start; }
+.col-l { flex: 1; display: flex; flex-direction: column; gap: 28px; }
+.col-l.narrow { flex: 0 0 600px; }
+.col-r { flex: 0 0 auto; }
+.col-r.stack { flex: 0 0 640px; display: flex; flex-direction: column; gap: 28px; }
+.col-r.center { display: flex; align-items: center; }
+
+.card {
+  background: #FFFBFD;
+  border: 2px solid #F2D3E0;
+  border-radius: 20px;
+  padding: 40px 44px;
+}
+.card.warn { border-color: #C9C8F2; background: #F7F7FF; }
+.card.formula { background: #FFFFFF; }
+.cards3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; }
+.cards2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+.num {
+  font-family: 'Archivo', Arial, sans-serif;
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: 64px;
+  line-height: 1.05;
+  color: #C2185B;
+  margin-bottom: 14px;
+}
+.eq { font-size: 32px; color: #2A1020; font-weight: 600; margin: 8px 0; }
+.lede { font-size: 34px; color: #3A2030; line-height: 1.4; }
+.below { margin-top: 56px; }
+.note { font-size: 26px; color: #6A4E5B; }
+.note.below { margin-top: 32px; }
+.who { font-size: 24px; color: #9D174D; font-weight: 600; margin-bottom: 8px; }
+
+.pic { border-radius: 20px; background: #FFFFFF; border: 2px solid #F2D3E0; object-fit: contain; }
+.pair { display: flex; gap: 48px; }
+.fig { display: flex; flex-direction: column; gap: 18px; width: 800px; }
+.cap { font-size: 26px; color: #5A3D4B; }
+.cap .o { color: #3F3CBB; font-size: 34px; }
+.cap .b { color: #9D174D; font-size: 34px; }
+
+table { border-collapse: collapse; }
+.kv th, .res th { text-align: left; font-size: 24px; font-weight: 600; color: #9D174D; padding: 0 28px 12px 0; border-bottom: 2px solid #F0B6CB; }
+.kv td, .res td { font-size: 30px; color: #3A2030; padding: 14px 32px 14px 0; border-bottom: 1px solid #F2D9E3; }
+.kv.small td { font-size: 27px; padding: 10px 24px 10px 0; }
+.kv.tight td { font-size: 26px; padding: 6px 22px 6px 0; }
+.kv td:first-child { color: #2A1020; font-weight: 600; }
+.res { width: 1664px; }
+.res td.b { color: #9D174D; font-weight: 700; }
+
+.bul { margin: 0; padding-left: 34px; }
+.bul li { font-size: 30px; color: #5A3D4B; margin-bottom: 10px; }
+.bul.small li { font-size: 29px; }
+
+.flow { display: flex; align-items: stretch; gap: 10px; }
+.flow-card { flex: 1; background: #FFFBFD; border: 2px solid #F2D3E0; border-radius: 18px; padding: 32px 22px 36px; border-top-width: 8px; }
+.flow-card.fb { border-top-color: #3F3CBB; }
+.flow-card.fa { border-top-color: #C2185B; }
+.flow-card h3 { font-size: 29px; }
+.flow-card p { font-size: 26px; }
+.arrow { align-self: center; font-size: 40px; color: #C2185B; font-weight: 700; }
+
+.ex { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.legend-row { display: flex; gap: 40px; margin: -10px 0 18px; }
+.legend-row span { font-size: 24px; color: #3A2030; display: flex; align-items: center; gap: 10px; }
+.legend-row i { display: inline-block; width: 28px; height: 18px; border-radius: 4px; }
+
+.refs { margin: 0; padding-left: 40px; }
+.refs li { font-size: 27px; color: #3A2030; margin-bottom: 14px; line-height: 1.35; }
+
+</style>
+</head>
+<body>
+<div id="deck">
+<section id="cover" class="cover" data-transition="fade">
+<img class="deco-b big" src="images/deco-b.svg" alt=""><img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-c" src="images/deco-c.svg" alt="">
+<div class="cover-text">
+<p class="kicker">CSCE 3304 Digital Design II, Project 2, Option 2</p>
+<h1 class="t1">MACRO PLACEMENT</h1>
+<h1 class="t2">IN A FLOORPLAN</h1>
+<p class="cover-sub">Sequence-pair packing and simulated annealing for SKY130 SRAM arrays</p>
+</div>
+<div class="cover-meta"><p><b>Salma Waleed</b>, Student A: floorplan engine</p><p><b>Marina Nazeh</b>, Student B: quadratic seed</p><p class="url">github.com/salmawaleed055/sky130-macro-placer</p></div>
+
+<aside>Introduce the two of us and who owns what: Salma the floorplan engine (packing, evaluation, annealing, drawing), Marina the seed (quadratic placement, sequence pair, orientations).</aside>
+</section>
+<section id="why" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<h2 class="w12">SRAM ARRAYS NEED SHORT WIRES TO THE PADS</h2>
+<div class="cards3">
+<div class="card"><p class="num">16</p><h3>Wide buses</h3><p>Each 32-bit lane is two 16-bit buses. A long bus costs 16 long wires, so nets carry a weight.</p></div>
+<div class="card"><p class="num">388×307</p><h3>Big, rigid blocks</h3><p>A CF_SRAM_1024x32 macro is 388 × 307 µm with all seven pins on one edge, so how it is turned matters.</p></div>
+<div class="card"><p class="num">10 µm</p><h3>Halos and pads</h3><p>Macros keep a 10 µm halo, avoid blockages and stay in the core, while the pads sit fixed on its edge.</p></div>
+</div>
+<p class="lede below">Goal: place every macro so the weighted wirelength (HPWL) is as small as possible and every rule holds.</p>
+<div class="foot"><span class="owner">Salma and Marina</span><span>CSCE 3304 Project 2, Option 2&#8195;02</span></div>
+<aside>Why it matters: macros are large and their placement fixes most of the long wiring. Wide buses multiply every extra micron.</aside>
+</section>
+<section id="file" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<div class="split">
+<div class="col-l">
+<h2>THE FLOORPLAN FILE</h2>
+<table class="kv">
+<tr><th>Line</th><th>Meaning</th></tr>
+<tr><td>.core W H</td><td>chip area from (0, 0)</td></tr>
+<tr><td>.halo G</td><td>minimum gap between macros</td></tr>
+<tr><td>.pad n x y</td><td>fixed pad on the edge</td></tr>
+<tr><td>.macro m w h SYM</td><td>size and allowed turns</td></tr>
+<tr><td>.pin m p x y</td><td>pin in the N frame</td></tr>
+<tr><td>.fixed / .blockage</td><td>pre-placed macro, keep-out</td></tr>
+<tr><td>.net n W terms</td><td>W wires between terms</td></tr>
+</table>
+</div>
+<div class="col-r"><img class="pic" src="images/d4-empty.png" alt="draw picture of d4.fp: a 980 by 980 core, a blockage in the top right corner and eight pads along the bottom edge" style="width:820px;height:700px"></div>
+</div>
+<div class="foot"><span class="owner">Salma and Marina</span><span>CSCE 3304 Project 2, Option 2&#8195;03</span></div>
+<aside>d4.fp: core 980 by 980, a blockage top right, eight pads on the bottom edge, four SRAMs plus a decoder and a read mux. Picture made with our draw command on an empty placement.</aside>
+</section>
+<section id="orients" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<div class="split">
+<div class="col-l narrow">
+<h2>EIGHT WAYS TO TURN A MACRO</h2>
+<table class="kv tight">
+<tr><th>O</th><th>Pin (x, y) moves to</th></tr>
+<tr><td>N</td><td>(x, y)</td></tr><tr><td>S</td><td>(w − x, h − y)</td></tr>
+<tr><td>W</td><td>(h − y, x)</td></tr><tr><td>E</td><td>(y, w − x)</td></tr>
+<tr><td>FN</td><td>(w − x, y)</td></tr><tr><td>FS</td><td>(x, h − y)</td></tr>
+<tr><td>FW</td><td>(y, x)</td></tr><tr><td>FE</td><td>(h − y, w − x)</td></tr>
+</table>
+<p class="note">W, E, FW and FE swap width and height. All 8 pin offsets are computed once per macro when the file is read.</p>
+</div>
+<div class="col-r"><svg aria-label="The eight orientations of the SRAM with its seven pins and the N-frame origin marked" viewBox="0 0 920 500" width="1010" height="549"><rect x="49.0" y="52.8" width="131.9" height="104.4" rx="6" fill="#FCE4EE" stroke="#C2185B" stroke-width="2.5"/><path d="M49.0 157.2 h22 L49.0 135.2Z" fill="#3F3CBB"/><circle cx="80.7" cy="157.2" r="4.5" fill="#2A1020"/><circle cx="81.3" cy="157.2" r="4.5" fill="#2A1020"/><circle cx="113.3" cy="157.2" r="4.5" fill="#2A1020"/><circle cx="118.4" cy="157.2" r="4.5" fill="#2A1020"/><circle cx="121.8" cy="157.2" r="4.5" fill="#2A1020"/><circle cx="148.7" cy="157.2" r="4.5" fill="#2A1020"/><circle cx="149.3" cy="157.2" r="4.5" fill="#2A1020"/><text x="115.0" y="228" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="800" font-size="30" fill="#2A1020">N</text><rect x="279.0" y="52.8" width="131.9" height="104.4" rx="6" fill="#FCE4EE" stroke="#C2185B" stroke-width="2.5"/><path d="M411.0 52.8 h-22 L411.0 74.8Z" fill="#3F3CBB"/><circle cx="379.3" cy="52.8" r="4.5" fill="#2A1020"/><circle cx="378.7" cy="52.8" r="4.5" fill="#2A1020"/><circle cx="346.7" cy="52.8" r="4.5" fill="#2A1020"/><circle cx="341.6" cy="52.8" r="4.5" fill="#2A1020"/><circle cx="338.2" cy="52.8" r="4.5" fill="#2A1020"/><circle cx="311.3" cy="52.8" r="4.5" fill="#2A1020"/><circle cx="310.7" cy="52.8" r="4.5" fill="#2A1020"/><text x="345.0" y="228" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="800" font-size="30" fill="#2A1020">S</text><rect x="522.8" y="39.0" width="104.4" height="131.9" rx="6" fill="#FCE4EE" stroke="#C2185B" stroke-width="2.5"/><path d="M627.2 171.0 h-22 L627.2 149.0Z" fill="#3F3CBB"/><circle cx="627.2" cy="139.3" r="4.5" fill="#2A1020"/><circle cx="627.2" cy="138.7" r="4.5" fill="#2A1020"/><circle cx="627.2" cy="106.7" r="4.5" fill="#2A1020"/><circle cx="627.2" cy="101.6" r="4.5" fill="#2A1020"/><circle cx="627.2" cy="98.2" r="4.5" fill="#2A1020"/><circle cx="627.2" cy="71.3" r="4.5" fill="#2A1020"/><circle cx="627.2" cy="70.7" r="4.5" fill="#2A1020"/><text x="575.0" y="228" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="800" font-size="30" fill="#2A1020">W</text><rect x="752.8" y="39.0" width="104.4" height="131.9" rx="6" fill="#FCE4EE" stroke="#C2185B" stroke-width="2.5"/><path d="M752.8 39.0 h22 L752.8 61.0Z" fill="#3F3CBB"/><circle cx="752.8" cy="70.7" r="4.5" fill="#2A1020"/><circle cx="752.8" cy="71.3" r="4.5" fill="#2A1020"/><circle cx="752.8" cy="103.3" r="4.5" fill="#2A1020"/><circle cx="752.8" cy="108.4" r="4.5" fill="#2A1020"/><circle cx="752.8" cy="111.8" r="4.5" fill="#2A1020"/><circle cx="752.8" cy="138.7" r="4.5" fill="#2A1020"/><circle cx="752.8" cy="139.3" r="4.5" fill="#2A1020"/><text x="805.0" y="228" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="800" font-size="30" fill="#2A1020">E</text><rect x="49.0" y="302.8" width="131.9" height="104.4" rx="6" fill="#FCE4EE" stroke="#C2185B" stroke-width="2.5"/><path d="M181.0 407.2 h-22 L181.0 385.2Z" fill="#3F3CBB"/><circle cx="149.3" cy="407.2" r="4.5" fill="#2A1020"/><circle cx="148.7" cy="407.2" r="4.5" fill="#2A1020"/><circle cx="116.7" cy="407.2" r="4.5" fill="#2A1020"/><circle cx="111.6" cy="407.2" r="4.5" fill="#2A1020"/><circle cx="108.2" cy="407.2" r="4.5" fill="#2A1020"/><circle cx="81.3" cy="407.2" r="4.5" fill="#2A1020"/><circle cx="80.7" cy="407.2" r="4.5" fill="#2A1020"/><text x="115.0" y="478" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="800" font-size="30" fill="#2A1020">FN</text><rect x="279.0" y="302.8" width="131.9" height="104.4" rx="6" fill="#FCE4EE" stroke="#C2185B" stroke-width="2.5"/><path d="M279.0 302.8 h22 L279.0 324.8Z" fill="#3F3CBB"/><circle cx="310.7" cy="302.8" r="4.5" fill="#2A1020"/><circle cx="311.3" cy="302.8" r="4.5" fill="#2A1020"/><circle cx="343.3" cy="302.8" r="4.5" fill="#2A1020"/><circle cx="348.4" cy="302.8" r="4.5" fill="#2A1020"/><circle cx="351.8" cy="302.8" r="4.5" fill="#2A1020"/><circle cx="378.7" cy="302.8" r="4.5" fill="#2A1020"/><circle cx="379.3" cy="302.8" r="4.5" fill="#2A1020"/><text x="345.0" y="478" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="800" font-size="30" fill="#2A1020">FS</text><rect x="522.8" y="289.0" width="104.4" height="131.9" rx="6" fill="#FCE4EE" stroke="#C2185B" stroke-width="2.5"/><path d="M522.8 421.0 h22 L522.8 399.0Z" fill="#3F3CBB"/><circle cx="522.8" cy="389.3" r="4.5" fill="#2A1020"/><circle cx="522.8" cy="388.7" r="4.5" fill="#2A1020"/><circle cx="522.8" cy="356.7" r="4.5" fill="#2A1020"/><circle cx="522.8" cy="351.6" r="4.5" fill="#2A1020"/><circle cx="522.8" cy="348.2" r="4.5" fill="#2A1020"/><circle cx="522.8" cy="321.3" r="4.5" fill="#2A1020"/><circle cx="522.8" cy="320.7" r="4.5" fill="#2A1020"/><text x="575.0" y="478" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="800" font-size="30" fill="#2A1020">FW</text><rect x="752.8" y="289.0" width="104.4" height="131.9" rx="6" fill="#FCE4EE" stroke="#C2185B" stroke-width="2.5"/><path d="M857.2 289.0 h-22 L857.2 311.0Z" fill="#3F3CBB"/><circle cx="857.2" cy="320.7" r="4.5" fill="#2A1020"/><circle cx="857.2" cy="321.3" r="4.5" fill="#2A1020"/><circle cx="857.2" cy="353.3" r="4.5" fill="#2A1020"/><circle cx="857.2" cy="358.4" r="4.5" fill="#2A1020"/><circle cx="857.2" cy="361.8" r="4.5" fill="#2A1020"/><circle cx="857.2" cy="388.7" r="4.5" fill="#2A1020"/><circle cx="857.2" cy="389.3" r="4.5" fill="#2A1020"/><text x="805.0" y="478" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="800" font-size="30" fill="#2A1020">FE</text></svg></div>
+</div>
+<div class="foot"><span class="owner">Salma Waleed, Student A</span><span>CSCE 3304 Project 2, Option 2&#8195;04</span></div>
+<aside>All SRAM pins are on the bottom edge, so S or FS moves every pin to the top. The indigo corner is where the N-frame origin ended up; draw marks the same corner on every macro.</aside>
+</section>
+<section id="flow" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<h2>FROM PADS TO A LEGAL PLACEMENT</h2>
+<div class="flow"><div class="flow-card fb"><p class="who">B</p><h3>Quadratic points</h3><p>clique model, one linear system for x and one for y</p></div><p class="arrow">→</p><div class="flow-card fb"><p class="who">B</p><h3>Sequence pair</h3><p>GP by x − y, GN by x + y, best orientations</p></div><p class="arrow">→</p><div class="flow-card fa"><p class="who">A</p><h3>Pack</h3><p>longest path with the halo</p></div><p class="arrow">→</p><div class="flow-card fa"><p class="who">A</p><h3>Fit the core</h3><p>best legal offset, then legaliser</p></div><p class="arrow">→</p><div class="flow-card fa"><p class="who">A</p><h3>Anneal</h3><p>moves on GP, GN and turns</p></div><p class="arrow">→</p><div class="flow-card fa"><p class="who">A</p><h3>Clean up</h3><p>swaps and slides</p></div></div>
+<p class="lede below">Commands: <b>quad</b> and <b>seed</b> (Marina), <b>pack</b>, <b>eval</b>, <b>place</b> and <b>draw</b> (Salma), all from <b>run.py</b> with the Python standard library.</p>
+<div class="foot"><span class="owner">Salma and Marina</span><span>CSCE 3304 Project 2, Option 2&#8195;05</span></div>
+<aside>The hand-over between us is the sequence pair and the orientations. Marina's seed only decides the starting point; Salma's engine makes it legal and short.</aside>
+</section>
+<section id="quad1" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<div class="split">
+<div class="col-l">
+<h2>NETS BECOME SPRINGS</h2>
+<p class="lede">Each movable macro is a point at its centre. Pads and the centres of fixed macros are anchors.</p>
+<div class="card formula"><p>A net with <b>k</b> distinct objects becomes a clique.</p><p class="eq">edge weight = WEIGHT / (k − 1)</p><p class="eq">Φ = Σ w<sub>ij</sub> ((x<sub>i</sub> − x<sub>j</sub>)² + (y<sub>i</sub> − y<sub>j</sub>)²)</p></div>
+</div>
+<div class="col-r stack">
+<div class="card"><p class="num">6,471,833</p><p>Φ at our points on d4, the exact optimum the grader computes (within 0.1 % is required)</p></div>
+<div class="card"><p class="num">18,130,198</p><p>Φ on w2, also exactly the optimum</p></div>
+</div>
+</div>
+<div class="foot"><span class="owner">Marina Nazeh, Student B</span><span>CSCE 3304 Project 2, Option 2&#8195;06</span></div>
+<aside>Dividing the weight by k minus 1 keeps a big net from counting more than a small one just because its clique has more edges.</aside>
+</section>
+<section id="quad2" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<div class="split">
+<div class="col-l">
+<h2>ONE LINEAR SYSTEM PER AXIS</h2>
+<div class="card formula"><p>Setting ∂Φ/∂x<sub>i</sub> = 0 for every movable macro gives</p><p class="eq">A x = b<sub>x</sub>,&#8195;A y = b<sub>y</sub></p><p>A is the weighted graph Laplacian plus each macro’s anchor weight on the diagonal; b holds the anchors’ positions.</p></div>
+<ul class="bul"><li>Solved with Gaussian elimination and partial pivoting.</li><li>The same matrix serves x and y.</li><li>A 10⁻⁹ pull to the core centre keeps A invertible when a group has no anchor.</li></ul>
+</div>
+<div class="col-r"><img class="pic" src="images/d4-quad-points.png" alt="draw picture of the quadratic points on d4: every macro sits at the bottom edge, overlapping" style="width:760px;height:640px"></div>
+</div>
+<div class="foot"><span class="owner">Marina Nazeh, Student B</span><span>CSCE 3304 Project 2, Option 2&#8195;07</span></div>
+<aside>On d4 every pad is on the bottom edge, so every point lands at y = 0 and the macros overlap. That is fine for a seed: packing separates them.</aside>
+</section>
+<section id="sp" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<div class="split">
+<div class="col-l">
+<h2>POINTS TO A SEQUENCE PAIR</h2>
+<div class="card formula"><p class="eq">GP: sort by (x − y, name)</p><p class="eq">GN: sort by (x + y, name)</p></div>
+<p class="lede">A macro to the lower left of another comes first in GN; one up and to the left comes first in GP. Ties go by name.</p>
+</div>
+<div class="col-r stack">
+<div class="card"><h3>d4: every tie goes by name</h3><p>The four SRAMs share the point (439, 0), so both orders are</p><p class="eq">m0_0 m0_1 m0_2 m0_3 dec mux0</p><p>exactly the expected d4.seed.</p></div>
+<div class="card warn"><h3>Known limit</h3><p>With floating-point points from quad, true ties can differ by 10⁻¹³ and the noise decides. Rounding the keys to 6 decimals would fix it.</p></div>
+</div>
+</div>
+<div class="foot"><span class="owner">Marina Nazeh, Student B</span><span>CSCE 3304 Project 2, Option 2&#8195;08</span></div>
+<aside>The graded seed test gives integer points, so ties are exact there. The noise only changes the starting point inside place.</aside>
+</section>
+<section id="orient-choice" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<div class="split">
+<div class="col-l">
+<h2>CHOOSING EACH ORIENTATION</h2>
+<p class="lede">Centre the macro on its point and try every allowed orientation.</p>
+<div class="card formula"><p class="eq">cost(O) = Σ WEIGHT × |pin − centroid of the net’s other objects|₁</p><p>Take the cheapest. Costs within 10⁻⁶ count as equal, and the earlier one in N, S, W, E, FN, FS, FW, FE wins.</p></div>
+</div>
+<div class="col-r stack">
+<div class="card"><h3>d4 result</h3><table class="kv small"><tr><th>Macro</th><th>Seed orientation</th></tr><tr><td>m0_0 … m0_3</td><td>N</td></tr><tr><td>dec</td><td>S</td></tr><tr><td>mux0</td><td>E</td></tr></table><p class="note">Matches the expected d4.seed exactly.</p></div>
+</div>
+</div>
+<div class="foot"><span class="owner">Marina Nazeh, Student B</span><span>CSCE 3304 Project 2, Option 2&#8195;09</span></div>
+<aside>Each macro is decided alone, in name order, against the other objects at their quadratic points. A joint choice is listed as a possible improvement.</aside>
+</section>
+<section id="pack" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<div class="split">
+<div class="col-l">
+<h2>PACKING WITH THE HALO</h2>
+<table class="kv small"><tr><th>GP</th><th>GN</th><th>Meaning</th></tr>
+<tr><td>a before b</td><td>a before b</td><td>a left of b: x<sub>b</sub> ≥ x<sub>a</sub> + w<sub>a</sub> + G</td></tr>
+<tr><td>a after b</td><td>a before b</td><td>a below b: y<sub>b</sub> ≥ y<sub>a</sub> + h<sub>a</sub> + G</td></tr></table>
+<p class="lede">Each macro takes the smallest coordinates its constraints allow. Both rules point from earlier to later in GN, so one walk in GN order settles them: <b>O(n²)</b>.</p>
+</div>
+<div class="col-r center"><div class="card ex"><p class="who">Example, 100 × 100 blocks, G = 10</p><p class="eq">GP = A B C,&#8195;GN = B A C</p><svg aria-label="Packing example: B at the origin, A above B, C to the right of B, with halo gaps shaded" viewBox="0 0 431 482" width="431" height="482"><rect x="20" y="292" width="170" height="170" rx="8" fill="#FCE4EE" stroke="#C2185B" stroke-width="3"/><text x="105" y="393" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="800" font-size="46" fill="#2A1020">B</text><text x="105" y="448" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" fill="#5A3D4B">(0, 0)</text><rect x="20" y="105" width="170" height="170" rx="8" fill="#FCE4EE" stroke="#C2185B" stroke-width="3"/><text x="105" y="206" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="800" font-size="46" fill="#2A1020">A</text><text x="105" y="261" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" fill="#5A3D4B">(0, 110)</text><rect x="207" y="292" width="170" height="170" rx="8" fill="#FCE4EE" stroke="#C2185B" stroke-width="3"/><text x="292" y="393" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="800" font-size="46" fill="#2A1020">C</text><text x="292" y="448" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" fill="#5A3D4B">(110, 0)</text><line x1="10" y1="464" x2="411" y2="464" stroke="#2A1020" stroke-width="2"/><line x1="20" y1="474" x2="20" y2="0" stroke="#2A1020" stroke-width="2"/><rect x="190" y="292" width="17" height="170" fill="#3F3CBB" fill-opacity=".55"/><rect x="20" y="275" width="170" height="17" fill="#3F3CBB" fill-opacity=".55"/></svg></div></div>
+</div>
+<div class="foot"><span class="owner">Salma Waleed, Student A</span><span>CSCE 3304 Project 2, Option 2&#8195;10</span></div>
+<aside>Draw the example: B is below A because B comes after A in GP but before it in GN. A and C, and B and C, are in the same order in both, so both are left of C.</aside>
+</section>
+<section id="eval" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<h2>THE EVALUATOR</h2>
+<div class="cards2">
+<div class="card"><h3>HPWL</h3><p>For every net, the smallest box around its pins (placed and turned) and pads:</p><p class="eq">HPWL = Σ WEIGHT × (width + height)</p></div>
+<div class="card"><h3>Legal means</h3><ol class="bul small"><li>every macro placed, fixed ones unmoved</li><li>an allowed orientation</li><li>inside the core, off every blockage</li><li>every pair at least G apart in x or in y</li></ol></div>
+</div>
+<p class="lede below"><b>eval</b> prints <b>HPWL n</b> and <b>LEGAL</b> or <b>ILLEGAL</b>; it matches the expected output on w2_ok and w2_bad, and the grader agrees on every public case.</p>
+<div class="foot"><span class="owner">Salma Waleed, Student A</span><span>CSCE 3304 Project 2, Option 2&#8195;11</span></div>
+<aside>The halo is per axis: two macros may be closer than G diagonally as long as one axis has the full gap.</aside>
+</section>
+<section id="sa1" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<div class="split">
+<div class="col-l">
+<h2>ANNEALING THE SEQUENCE PAIR</h2>
+<table class="kv small"><tr><th>Move</th><th>Share</th></tr>
+<tr><td>change one orientation</td><td>20 %</td></tr><tr><td>swap two macros in GP</td><td>25 %</td></tr>
+<tr><td>swap two macros in GN</td><td>25 %</td></tr><tr><td>swap two macros in both</td><td>15 %</td></tr>
+<tr><td>move one macro in one list</td><td>15 %</td></tr></table>
+</div>
+<div class="col-r stack">
+<div class="card"><h3>Cost</h3><p>HPWL of the legal placement. A packing wider or taller than the core costs HPWL + 1,000 per µm of overflow, so the search can pass through it.</p></div>
+<div class="card"><h3>Accept</h3><p>Better always; worse by Δ with probability e<sup>−Δ/T</sup>. The best legal placement is kept.</p></div>
+</div>
+</div>
+<div class="foot"><span class="owner">Salma Waleed, Student A</span><span>CSCE 3304 Project 2, Option 2&#8195;12</span></div>
+<aside>The penalty grades how badly a state misses the core, which guides the search back instead of just rejecting it.</aside>
+</section>
+<section id="sa2" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<h2>COOLING AND KEEPING IT IN THE CORE</h2>
+<div class="cards3">
+<div class="card"><h3>Schedule</h3><p>T0 = mean uphill Δ / ln 2, so a typical bad move starts at 50 %. T falls from T0 to 10⁻⁵ T0 along the clock: T0 (T<sub>end</sub>/T0)<sup>t / budget</sup>.</p></div>
+<div class="card"><h3>Best legal offset</h3><p>The packed group slides as one. Along each axis HPWL is convex and piecewise linear, so the best offset is a breakpoint or the edge of a forbidden zone; candidates are tried cheapest first.</p></div>
+<div class="card"><h3>Clean-up</h3><p>Greedy passes swap equal-size macros and slide single macros to better legal spots, until nothing improves.</p></div>
+</div>
+<p class="lede below">Budget 60 s (limit 120 s). If no offset is legal, a legaliser moves the colliding macros to the nearest legal spots.</p>
+<div class="foot"><span class="owner">Salma Waleed, Student A</span><span>CSCE 3304 Project 2, Option 2&#8195;13</span></div>
+<aside>Tying the schedule to the clock means every run cools fully on any machine. Packing pushes everything to the lower left; the clean-up lets macros sit where their wires want them.</aside>
+</section>
+<section id="report1" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<h2>REPORT 1: ANNEALING CUTS HPWL 2.46×</h2>
+<div class="pair">
+<div class="fig"><img class="pic" src="images/d4-seed-packed.png" alt="draw picture of the packed seed on d4: four SRAMs in one row run past the right edge of the core" style="width:800px;height:540px"><p class="cap"><b class="o">204,714</b> packed seed, not legal: one row 1,590 µm wide in a 980 µm core</p></div>
+<div class="fig"><img class="pic" src="images/d4-final.png" alt="draw picture of the annealed placement on d4: SRAMs stacked two by two around the decoder and mux" style="width:800px;height:540px"><p class="cap"><b class="b">83,174</b> after annealing, legal, equal to the reference</p></div>
+</div>
+<div class="foot"><span class="owner">Salma Waleed, Student A</span><span>CSCE 3304 Project 2, Option 2&#8195;14</span></div>
+<aside>Input d4.fp. The reference seed HPWL is 199,441; ours is 204,714 although our seed output matches the expected file exactly, so the gap must be in how the reference packs or measures its seed.</aside>
+</section>
+<section id="report2" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<div class="split">
+<div class="col-l narrow">
+<h2>REPORT 2: THE WORK HAPPENS WHILE HOT</h2>
+<p class="lede">The best HPWL falls in steps and is within 0.1 % of the final value by T ≈ 1,852. The cold half only confirms it.</p>
+<p class="note">d4.fp, one run, 167 samples from T = 23,566 down to 0.25. Pink: best so far. Indigo: current state.</p>
+</div>
+<div class="col-r"><svg aria-label="HPWL against temperature for one annealing run on d4: the best HPWL falls in steps while hot and reaches the reference 83,174" viewBox="0 0 1040 640" width="1040" height="640"><line x1="120" x2="1010" y1="512.1" y2="512.1" stroke="#F2D9E3"/><text x="108.0" y="519.1" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">80,000</text><line x1="120" x2="1010" y1="417.5" y2="417.5" stroke="#F2D9E3"/><text x="108.0" y="424.5" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">90,000</text><line x1="120" x2="1010" y1="322.9" y2="322.9" stroke="#F2D9E3"/><text x="108.0" y="329.9" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">100,000</text><line x1="120" x2="1010" y1="228.2" y2="228.2" stroke="#F2D9E3"/><text x="108.0" y="235.2" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">110,000</text><line x1="120" x2="1010" y1="133.6" y2="133.6" stroke="#F2D9E3"/><text x="108.0" y="140.6" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">120,000</text><line x1="120" x2="1010" y1="38.9" y2="38.9" stroke="#F2D9E3"/><text x="108.0" y="45.9" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">130,000</text><line x1="186.7" x2="186.7" y1="20" y2="550" stroke="#F2D9E3" stroke-dasharray="4 6"/><text x="186.7" y="584.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">10,000</text><line x1="365.8" x2="365.8" y1="20" y2="550" stroke="#F2D9E3" stroke-dasharray="4 6"/><text x="365.8" y="584.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">1,000</text><line x1="544.9" x2="544.9" y1="20" y2="550" stroke="#F2D9E3" stroke-dasharray="4 6"/><text x="544.9" y="584.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">100</text><line x1="724.0" x2="724.0" y1="20" y2="550" stroke="#F2D9E3" stroke-dasharray="4 6"/><text x="724.0" y="584.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">10</text><line x1="903.1" x2="903.1" y1="20" y2="550" stroke="#F2D9E3" stroke-dasharray="4 6"/><text x="903.1" y="584.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">1</text><text x="565.0" y="622.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="400" fill="#2A1020">Temperature, log scale (hot on the left, cooling to the right)</text><text transform="translate(28 285.0) rotate(-90)" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" fill="#2A1020">HPWL (µm)</text><line x1="120" x2="1010" y1="482.1" y2="482.1" stroke="#15803D" stroke-width="2.5"/><text x="1004.0" y="512.1" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="600" fill="#15803D">reference 83,174</text><line x1="120" x2="1010" y1="285.3" y2="285.3" stroke="#15803D" stroke-width="2.5" stroke-dasharray="10 8"/><text x="1004.0" y="273.3" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="600" fill="#15803D">1.25× bound 103,968</text><polyline points="120.0,20.0 125.9,128.1 131.5,282.3 138.9,59.6 146.4,199.3 151.8,20.0 156.9,20.0 160.7,56.3 168.0,20.0 174.4,333.3 183.7,20.0 191.4,171.4 196.5,141.2 200.7,314.4 205.3,121.7 210.8,288.2 218.4,253.0 227.6,267.6 233.0,317.9 240.3,368.6 246.6,389.6 252.5,293.1 258.2,272.2 265.1,307.2 271.8,343.2 280.9,357.0 290.8,435.2 296.5,418.6 300.8,375.6 304.6,423.0 308.4,429.1 312.5,455.9 317.9,451.3 321.9,450.2 326.3,465.6 331.4,396.0 336.0,448.4 344.5,448.0 349.6,451.6 354.0,406.6 359.7,437.4 365.2,457.3 369.8,463.3 374.3,449.1 379.6,464.9 384.4,451.3 389.1,463.7 393.3,472.8 398.9,478.5 402.7,479.8 408.5,481.4 417.6,470.8 426.8,480.6 432.9,481.4 438.1,479.8 443.0,479.8 447.8,472.3 451.9,478.5 456.5,478.6 462.8,478.0 467.0,469.5 471.5,477.8 476.1,477.8 479.3,477.8 484.4,478.5 488.3,478.2 493.1,479.1 496.1,477.8 500.6,477.8 510.2,476.4 521.8,478.6 531.2,477.0 535.4,479.1 538.3,477.0 541.9,476.4 546.5,477.0 550.9,478.0 555.5,478.6 559.7,478.6 563.0,479.1 565.7,479.1 568.8,477.0 572.2,477.8 575.6,478.0 580.9,477.6 585.5,478.0 591.0,477.8 594.8,478.0 599.5,479.1 603.9,478.5 608.1,479.1 611.5,478.6 614.7,478.5 618.0,478.5 623.0,479.1 626.6,477.6 629.8,477.2 633.1,479.1 637.1,479.1 641.0,479.1 645.5,479.1 649.2,479.1 652.5,479.1 655.8,479.1 659.3,479.1 663.8,479.1 668.1,479.1 671.7,479.1 677.0,479.1 681.7,479.1 685.5,479.1 691.1,479.1 695.6,479.1 699.0,479.1 703.9,479.1 709.0,479.1 713.3,479.1 718.3,479.1 723.2,479.1 727.2,479.1 732.0,479.1 736.3,479.1 740.0,479.1 745.7,479.1 751.3,479.1 756.4,479.1 761.0,479.1 765.6,479.1 769.4,479.1 773.9,479.1 780.3,479.1 787.6,479.1 793.2,479.1 799.7,479.1 806.2,479.1 813.6,479.1 821.3,479.1 829.9,479.1 837.8,479.1 843.6,479.1 849.9,479.1 857.1,479.1 864.1,479.1 872.2,479.1 879.7,479.1 887.0,479.1 893.3,479.1 899.8,479.1 905.4,479.1 910.8,479.1 915.7,479.1 921.7,479.1 927.5,479.1 932.4,479.1 938.5,479.1 942.9,479.1 947.2,479.1 952.9,479.1 958.5,479.1 964.4,479.1 970.8,479.1 977.4,479.1 983.8,479.1 990.6,479.1 997.6,479.1 1003.5,479.1 1010.0,479.1" fill="none" stroke="#3F3CBB" stroke-width="2" stroke-opacity=".8"/><polyline points="120.0,20.0 125.9,364.7 131.5,364.7 138.9,364.7 146.4,409.8 151.8,444.7 156.9,444.7 160.7,444.7 168.0,444.7 174.4,444.7 183.7,444.7 191.4,444.7 196.5,444.7 200.7,444.7 205.3,444.7 210.8,458.9 218.4,458.9 227.6,458.9 233.0,458.9 240.3,458.9 246.6,458.9 252.5,458.9 258.2,472.8 265.1,472.8 271.8,472.8 280.9,472.8 290.8,472.8 296.5,472.8 300.8,477.4 304.6,477.4 308.4,477.4 312.5,477.4 317.9,481.9 321.9,481.9 326.3,481.9 331.4,482.1 336.0,482.1 344.5,482.1 349.6,482.1 354.0,482.1 359.7,482.1 365.2,482.1 369.8,482.1 374.3,482.1 379.6,482.1 384.4,482.1 389.1,482.1 393.3,482.1 398.9,482.1 402.7,482.1 408.5,482.1 417.6,482.1 426.8,482.1 432.9,482.1 438.1,482.1 443.0,482.1 447.8,482.1 451.9,482.1 456.5,482.1 462.8,482.1 467.0,482.1 471.5,482.1 476.1,482.1 479.3,482.1 484.4,482.1 488.3,482.1 493.1,482.1 496.1,482.1 500.6,482.1 510.2,482.1 521.8,482.1 531.2,482.1 535.4,482.1 538.3,482.1 541.9,482.1 546.5,482.1 550.9,482.1 555.5,482.1 559.7,482.1 563.0,482.1 565.7,482.1 568.8,482.1 572.2,482.1 575.6,482.1 580.9,482.1 585.5,482.1 591.0,482.1 594.8,482.1 599.5,482.1 603.9,482.1 608.1,482.1 611.5,482.1 614.7,482.1 618.0,482.1 623.0,482.1 626.6,482.1 629.8,482.1 633.1,482.1 637.1,482.1 641.0,482.1 645.5,482.1 649.2,482.1 652.5,482.1 655.8,482.1 659.3,482.1 663.8,482.1 668.1,482.1 671.7,482.1 677.0,482.1 681.7,482.1 685.5,482.1 691.1,482.1 695.6,482.1 699.0,482.1 703.9,482.1 709.0,482.1 713.3,482.1 718.3,482.1 723.2,482.1 727.2,482.1 732.0,482.1 736.3,482.1 740.0,482.1 745.7,482.1 751.3,482.1 756.4,482.1 761.0,482.1 765.6,482.1 769.4,482.1 773.9,482.1 780.3,482.1 787.6,482.1 793.2,482.1 799.7,482.1 806.2,482.1 813.6,482.1 821.3,482.1 829.9,482.1 837.8,482.1 843.6,482.1 849.9,482.1 857.1,482.1 864.1,482.1 872.2,482.1 879.7,482.1 887.0,482.1 893.3,482.1 899.8,482.1 905.4,482.1 910.8,482.1 915.7,482.1 921.7,482.1 927.5,482.1 932.4,482.1 938.5,482.1 942.9,482.1 947.2,482.1 952.9,482.1 958.5,482.1 964.4,482.1 970.8,482.1 977.4,482.1 983.8,482.1 990.6,482.1 997.6,482.1 1003.5,482.1 1010.0,482.1" fill="none" stroke="#C2185B" stroke-width="5" stroke-linejoin="round"/></svg></div>
+</div>
+<div class="foot"><span class="owner">Salma Waleed, Student A</span><span>CSCE 3304 Project 2, Option 2&#8195;15</span></div>
+<aside>Early states do not even fit the core, so their cost is off the top of the chart. A shorter schedule would give the same answer sooner.</aside>
+</section>
+<section id="report3" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<h2>REPORT 3: Φ AND HPWL DISAGREE</h2>
+<div class="cards2">
+<div class="card"><h3>Same placements, two measures (d4)</h3><table class="kv small"><tr><th>Placement</th><th>Φ</th><th>HPWL</th><th>Legal</th></tr><tr><td>Quadratic points</td><td>6,471,833</td><td>59,966</td><td>no</td></tr><tr><td>Packed seed</td><td>208,836,947</td><td>204,714</td><td>no</td></tr><tr><td>Annealed</td><td>39,147,351</td><td>83,174</td><td>yes</td></tr></table><p class="note">The points minimise Φ but overlap; annealing lowers HPWL while Φ goes up.</p></div>
+<div class="card"><h3>m0_0, same spot, four orientations</h3><table class="kv small"><tr><th>O</th><th>Φ</th><th>HPWL</th></tr><tr><td>N</td><td>39,147,351</td><td>86,506</td></tr><tr><td>S</td><td>39,147,351</td><td>106,813</td></tr><tr><td>FN (final)</td><td>39,147,351</td><td>83,174</td></tr><tr><td>FS</td><td>39,147,351</td><td>110,145</td></tr></table><p class="note">Flipping leaves the centre, and so Φ, unchanged; the pins move, so HPWL changes by up to 32 %.</p></div>
+</div>
+<div class="foot"><span class="owner">Marina Nazeh, Student B</span><span>CSCE 3304 Project 2, Option 2&#8195;16</span></div>
+<aside>Φ squares distances and adds every clique edge; HPWL is linear and counts only the bounding box. That is why the seed is a starting point, not an answer.</aside>
+</section>
+<section id="results" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<h2>RESULTS AGAINST THE 1.25× BOUND</h2>
+<table class="res">
+<tr><th>Floorplan</th><th>Macros</th><th>Our HPWL</th><th>Reference</th><th>Ratio</th><th>Legal</th><th>Time</th></tr>
+<tr><td>w2.fp</td><td>2</td><td>55,753</td><td>66,667</td><td class="b">0.836×</td><td>yes</td><td>51 s</td></tr>
+<tr><td>d4.fp</td><td>6</td><td>83,174</td><td>83,174</td><td class="b">1.000×</td><td>yes</td><td>51 s</td></tr>
+<tr><td>g2x2 (generated)</td><td>7</td><td>93,222</td><td>none</td><td>–</td><td>yes</td><td>20 s budget</td></tr>
+<tr><td>g4x4 (generated)</td><td>21</td><td>380,578</td><td>none</td><td>–</td><td>yes</td><td>20 s budget</td></tr>
+<tr><td>g8x8 (generated)</td><td>73</td><td>2,233,756</td><td>none</td><td>–</td><td>yes</td><td>20 s budget</td></tr>
+</table>
+<p class="note below">Public grader: 6/6 core and 12/12 in total. Times on a Windows laptop, Python 3.10. Not done yet: packing ignores obstacles (the offset search and legaliser handle them), results vary a little with machine speed because the schedule follows the clock, and seed ties from floating-point points are decided by rounding noise.</p>
+<div class="foot"><span class="owner">Salma and Marina</span><span>CSCE 3304 Project 2, Option 2&#8195;17</span></div>
+<aside>Both public floorplans are well inside the bound; w2 beats the reference. The generated arrays come from experiments/gen_fp.py.</aside>
+</section>
+<section id="reading1" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<h2>READING: HOW OTHERS FLOORPLAN</h2>
+<div class="cards3">
+<div class="card"><p class="who">Murata et al., ICCAD 1995</p><h3>Sequence pair</h3><p>Two orders of the blocks encode left-of and below for every pair; packing is a longest path. Every packing has a pair. Our engine is built on it.</p></div>
+<div class="card"><p class="who">Chang et al., DAC 2000</p><h3>B*-trees</h3><p>An ordered binary tree: a left child sits to the right of its parent, a right child above it. Packing is a tree walk with a contour, O(n), and moves are cheap.</p></div>
+<div class="card"><p class="who">Wong and Liu, DAC 1986</p><h3>Slicing floorplans</h3><p>Polish expressions of vertical and horizontal cuts. Fast to evaluate and easy to anneal, but only slicing layouts can be reached.</p></div>
+</div>
+<div class="foot"><span class="owner">Salma and Marina</span><span>CSCE 3304 Project 2, Option 2&#8195;18</span></div>
+<aside>Three representations for the same job. Sequence pair and B*-trees reach any packing; slicing is simpler but limited.</aside>
+</section>
+<section id="reading2" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<h2>READING: SEEDS AND SPEED</h2>
+<div class="cards3">
+<div class="card"><p class="who">Kleinhans et al., IEEE TCAD 1991</p><h3>GORDIAN</h3><p>Quadratic placement with partitioning: solve the linear system, cut the area, add centre-of-gravity constraints, repeat. Our quad is its first step.</p></div>
+<div class="card"><p class="who">Quinn and Breuer, 1979</p><h3>Force-directed</h3><p>Nets pull like springs and overlapping blocks push apart; iterate to an equilibrium. A seed alternative we did not implement.</p></div>
+<div class="card"><p class="who">Tang, Tian and Wong, DATE 2000</p><h3>Fast sequence pair</h3><p>Packing as a weighted longest common subsequence, O(n log n) instead of O(n²). Salma’s engine alternative.</p></div>
+</div>
+<div class="foot"><span class="owner">Salma and Marina</span><span>CSCE 3304 Project 2, Option 2&#8195;19</span></div>
+<aside>Simulated annealing itself comes from Kirkpatrick, Gelatt and Vecchi, Science 1983.</aside>
+</section>
+<section id="engine-alt" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<div class="split">
+<div class="col-l narrow">
+<h2>FASTER PACKING ONLY PAYS OFF AT SCALE</h2>
+<p class="lede">The LCS packer gives the same coordinates on 500 random pairs. It wins from 32 macros up and is 55× faster at 2,048.</p>
+<p class="note">A Fenwick tree returns the largest x + w + G among earlier GN positions in O(log n). For our ≤ 21 macros the simple packer is as fast, so place keeps it.</p>
+</div>
+<div class="col-r"><svg aria-label="Packing time against number of macros: the O(n squared) packer grows much faster than the LCS packer above 32 macros" viewBox="0 0 1060 600" width="1060" height="600"><line x1="130" x2="1030" y1="428.3" y2="428.3" stroke="#F2D9E3"/><text x="118.0" y="435.3" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">0.01 ms</text><line x1="130" x2="1030" y1="346.7" y2="346.7" stroke="#F2D9E3"/><text x="118.0" y="353.7" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">0.1 ms</text><line x1="130" x2="1030" y1="265.0" y2="265.0" stroke="#F2D9E3"/><text x="118.0" y="272.0" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">1 ms</text><line x1="130" x2="1030" y1="183.3" y2="183.3" stroke="#F2D9E3"/><text x="118.0" y="190.3" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">10 ms</text><line x1="130" x2="1030" y1="101.7" y2="101.7" stroke="#F2D9E3"/><text x="118.0" y="108.7" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">100 ms</text><line x1="130" x2="1030" y1="20.0" y2="20.0" stroke="#F2D9E3"/><text x="118.0" y="27.0" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">1000 ms</text><text x="130.0" y="544.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">8</text><text x="242.5" y="544.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">16</text><text x="355.0" y="544.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">32</text><text x="467.5" y="544.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">64</text><text x="580.0" y="544.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">128</text><text x="692.5" y="544.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">256</text><text x="805.0" y="544.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">512</text><text x="917.5" y="544.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">1024</text><text x="1030.0" y="544.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">2048</text><text x="580.0" y="582.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="400" fill="#2A1020">Number of macros n (log scale), random sequence pairs</text><polyline points="130.0,430.9 242.5,389.4 355.0,341.3 467.5,292.4 580.0,239.5 692.5,187.0 805.0,132.2 917.5,89.5 1030.0,35.0" fill="none" stroke="#3F3CBB" stroke-width="5" stroke-linejoin="round"/><circle cx="130.0" cy="430.9" r="7" fill="#3F3CBB"/><circle cx="242.5" cy="389.4" r="7" fill="#3F3CBB"/><circle cx="355.0" cy="341.3" r="7" fill="#3F3CBB"/><circle cx="467.5" cy="292.4" r="7" fill="#3F3CBB"/><circle cx="580.0" cy="239.5" r="7" fill="#3F3CBB"/><circle cx="692.5" cy="187.0" r="7" fill="#3F3CBB"/><circle cx="805.0" cy="132.2" r="7" fill="#3F3CBB"/><circle cx="917.5" cy="89.5" r="7" fill="#3F3CBB"/><circle cx="1030.0" cy="35.0" r="7" fill="#3F3CBB"/><polyline points="130.0,409.3 242.5,382.7 355.0,357.1 467.5,326.4 580.0,296.4 692.5,268.8 805.0,238.0 917.5,211.1 1030.0,177.2" fill="none" stroke="#C2185B" stroke-width="5" stroke-linejoin="round"/><circle cx="130.0" cy="409.3" r="7" fill="#C2185B"/><circle cx="242.5" cy="382.7" r="7" fill="#C2185B"/><circle cx="355.0" cy="357.1" r="7" fill="#C2185B"/><circle cx="467.5" cy="326.4" r="7" fill="#C2185B"/><circle cx="580.0" cy="296.4" r="7" fill="#C2185B"/><circle cx="692.5" cy="268.8" r="7" fill="#C2185B"/><circle cx="805.0" cy="238.0" r="7" fill="#C2185B"/><circle cx="917.5" cy="211.1" r="7" fill="#C2185B"/><circle cx="1030.0" cy="177.2" r="7" fill="#C2185B"/><text x="1016.0" y="17.0" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#3F3CBB">O(n²): 656 ms</text><text x="1016.0" y="217.2" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#9D174D">LCS: 11.9 ms</text></svg></div>
+</div>
+<div class="foot"><span class="owner">Salma Waleed, Student A</span><span>CSCE 3304 Project 2, Option 2&#8195;20</span></div>
+<aside>experiments/lcs_pack.py. Below 16 macros the tree's overhead makes it slower; the crossover is between 16 and 32.</aside>
+</section>
+<section id="seed-alt" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<h2>THE QUADRATIC SEED STARTS AHEAD ON LARGE ARRAYS</h2>
+<div class="legend-row"><span><i style="background:#C2185B"></i>quadratic</span><span><i style="background:#F3A6C3"></i>centroid</span><span><i style="background:#3F3CBB"></i>random</span></div>
+<svg aria-label="Seed alternatives: packed HPWL and best HPWL after annealing, relative to the quadratic seed, on w2, d4, g2x2 and g4x4" viewBox="0 0 1660 520" width="1660" height="520"><text x="0.0" y="30.0" text-anchor="start" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#2A1020">Packed seed HPWL, relative to quadratic</text><line x1="70.0" x2="790.0" y1="450.0" y2="450.0" stroke="#F2D9E3"/><text x="60.0" y="457.0" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">0.00</text><line x1="70.0" x2="790.0" y1="360.5" y2="360.5" stroke="#F2D9E3"/><text x="60.0" y="367.5" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">0.50</text><line x1="70.0" x2="790.0" y1="270.9" y2="270.9" stroke="#F2D9E3"/><text x="60.0" y="277.9" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">1.00</text><line x1="70.0" x2="790.0" y1="181.4" y2="181.4" stroke="#F2D9E3"/><text x="60.0" y="188.4" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">1.50</text><line x1="70.0" x2="790.0" y1="91.8" y2="91.8" stroke="#F2D9E3"/><text x="60.0" y="98.8" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">2.00</text><rect x="91.6" y="270.9" width="42.9" height="179.1" fill="#C2185B"/><rect x="138.5" y="270.9" width="42.9" height="179.1" fill="#F3A6C3"/><text x="159.9" y="260.9" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">1.00</text><rect x="185.3" y="174.9" width="42.9" height="275.1" fill="#3F3CBB"/><text x="206.7" y="164.9" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">1.54</text><text x="161.9" y="484.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="600" fill="#2A1020">w2</text><rect x="271.6" y="270.9" width="42.9" height="179.1" fill="#C2185B"/><rect x="318.5" y="271.1" width="42.9" height="178.9" fill="#F3A6C3"/><text x="339.9" y="261.1" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">1.00</text><rect x="365.3" y="323.1" width="42.9" height="126.9" fill="#3F3CBB"/><text x="386.7" y="313.1" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">0.71</text><text x="341.9" y="484.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="600" fill="#2A1020">d4</text><rect x="451.6" y="270.9" width="42.9" height="179.1" fill="#C2185B"/><rect x="498.5" y="250.4" width="42.9" height="199.6" fill="#F3A6C3"/><text x="519.9" y="240.4" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">1.11</text><rect x="545.3" y="277.1" width="42.9" height="172.9" fill="#3F3CBB"/><text x="566.7" y="267.1" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">0.97</text><text x="521.9" y="484.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="600" fill="#2A1020">g2x2</text><rect x="631.6" y="270.9" width="42.9" height="179.1" fill="#C2185B"/><rect x="678.5" y="241.7" width="42.9" height="208.3" fill="#F3A6C3"/><text x="699.9" y="231.7" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">1.16</text><rect x="725.3" y="85.6" width="42.9" height="364.4" fill="#3F3CBB"/><text x="746.7" y="75.6" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">2.03</text><text x="701.9" y="484.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="600" fill="#2A1020">g4x4</text><text x="870.0" y="30.0" text-anchor="start" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#2A1020">Best HPWL after annealing, relative to quadratic</text><line x1="940.0" x2="1660.0" y1="450.0" y2="450.0" stroke="#F2D9E3"/><text x="930.0" y="457.0" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">0.96</text><line x1="940.0" x2="1660.0" y1="351.5" y2="351.5" stroke="#F2D9E3"/><text x="930.0" y="358.5" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">0.98</text><line x1="940.0" x2="1660.0" y1="253.0" y2="253.0" stroke="#F2D9E3"/><text x="930.0" y="260.0" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">1.00</text><line x1="940.0" x2="1660.0" y1="154.5" y2="154.5" stroke="#F2D9E3"/><text x="930.0" y="161.5" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">1.02</text><line x1="940.0" x2="1660.0" y1="56.0" y2="56.0" stroke="#F2D9E3"/><text x="930.0" y="63.0" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#5A3D4B">1.04</text><rect x="961.6" y="253.0" width="42.9" height="197.0" fill="#C2185B"/><rect x="1008.5" y="253.0" width="42.9" height="197.0" fill="#F3A6C3"/><text x="1029.9" y="243.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">1.000</text><rect x="1055.3" y="253.0" width="42.9" height="197.0" fill="#3F3CBB"/><text x="1076.7" y="217.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">1.000</text><text x="1031.9" y="484.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="600" fill="#2A1020">w2</text><rect x="1141.6" y="253.0" width="42.9" height="197.0" fill="#C2185B"/><rect x="1188.5" y="313.4" width="42.9" height="136.6" fill="#F3A6C3"/><text x="1209.9" y="303.4" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">0.988</text><rect x="1235.3" y="312.7" width="42.9" height="137.3" fill="#3F3CBB"/><text x="1256.7" y="276.7" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">0.988</text><text x="1211.9" y="484.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="600" fill="#2A1020">d4</text><rect x="1321.6" y="253.0" width="42.9" height="197.0" fill="#C2185B"/><rect x="1368.5" y="253.0" width="42.9" height="197.0" fill="#F3A6C3"/><text x="1389.9" y="243.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">1.000</text><rect x="1415.3" y="253.0" width="42.9" height="197.0" fill="#3F3CBB"/><text x="1436.7" y="217.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">1.000</text><text x="1391.9" y="484.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="600" fill="#2A1020">g2x2</text><rect x="1501.6" y="253.0" width="42.9" height="197.0" fill="#C2185B"/><rect x="1548.5" y="222.0" width="42.9" height="228.0" fill="#F3A6C3"/><text x="1569.9" y="212.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">1.006</text><rect x="1595.3" y="170.3" width="42.9" height="279.7" fill="#3F3CBB"/><text x="1616.7" y="134.3" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#2A1020">1.017</text><text x="1571.9" y="484.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="600" fill="#2A1020">g4x4</text></svg>
+<p class="note">Same anneal.place, 10 s budget, best of 3 runs. On g4x4 a random seed packs 2.03× longer; after annealing all three land within 1.7 %.</p>
+<div class="foot"><span class="owner">Marina Nazeh, Student B</span><span>CSCE 3304 Project 2, Option 2&#8195;21</span></div>
+<aside>experiments/seed_alternatives.py. On tiny cases a random seed can even pack shorter, but annealing hides the difference; the seed's value grows with array size.</aside>
+</section>
+<section id="compare" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<h2>WHY THE WINNERS WIN</h2>
+<table class="res">
+<tr><th>Alternative</th><th>Quality</th><th>Run time</th><th>Wins because</th></tr>
+<tr><td>O(n²) packer (kept)</td><td>same coordinates</td><td>fastest below 32 macros</td><td>no tree overhead on small inputs</td></tr>
+<tr><td>LCS packer</td><td>same coordinates</td><td>10× at 256, 55× at 2,048</td><td>O(n log n) grows slowly</td></tr>
+<tr><td>Quadratic seed (kept)</td><td>best start: 1.00×</td><td>1.8 ms on g4x4</td><td>uses every net at once</td></tr>
+<tr><td>Centroid seed</td><td>1.16× packed on g4x4</td><td>2.0 ms</td><td>ignores macro–macro nets</td></tr>
+<tr><td>Random seed</td><td>2.03× packed on g4x4</td><td>0.05 ms</td><td>no information at all</td></tr>
+</table>
+<p class="note below">After annealing, every seed lands within 1.7 %: the annealer, not the seed, decides the final quality on arrays this small.</p>
+<div class="foot"><span class="owner">Salma and Marina</span><span>CSCE 3304 Project 2, Option 2&#8195;22</span></div>
+<aside>Where each loses: LCS on tiny inputs, quadratic on tiny floorplans where annealing hides it, and random everywhere before annealing.</aside>
+</section>
+<section id="conclusions" class="" data-transition="fade">
+<img class="deco-r" src="images/deco-r.svg" alt=""><img class="deco-b" src="images/deco-b.svg" alt="">
+<h2>WHAT WE LEARNED</h2>
+<div class="cards2">
+<div class="card"><h3>Results</h3><ul class="bul small"><li>Legal on every public and generated floorplan, up to 73 macros.</li><li>d4 equals the reference; w2 is 16 % below it.</li><li>Annealing makes the seed fit and cuts HPWL 2.46× on d4.</li></ul></div>
+<div class="card"><h3>Lessons</h3><ul class="bul small"><li>Orientation matters as much as position when pins sit on one edge.</li><li>A good seed helps the search start, but the annealer sets the final quality.</li><li>Test inputs in any order: our parser once needed .pad before .net.</li></ul></div>
+</div>
+<div class="foot"><span class="owner">Salma and Marina</span><span>CSCE 3304 Project 2, Option 2&#8195;23</span></div>
+<aside>Next steps would be rounding the seed keys, a shorter schedule, and a packer that knows about fixed macros.</aside>
+</section>
+<section id="references" class="" data-transition="fade">
+<img class="deco-r faint" src="images/deco-r.svg" alt="">
+<h2>REFERENCES</h2>
+<ol class="refs">
+<li>H. Murata, K. Fujiyoshi, S. Nakatake and Y. Kajitani, “Rectangle-packing-based module placement,” Proc. IEEE/ACM ICCAD, 1995, pp. 472–479.</li>
+<li>Y.-C. Chang, Y.-W. Chang, G.-M. Wu and S.-W. Wu, “B*-trees: a new representation for non-slicing floorplans,” Proc. DAC, 2000, pp. 458–463.</li>
+<li>D. F. Wong and C. L. Liu, “A new algorithm for floorplan design,” Proc. DAC, 1986, pp. 101–107.</li>
+<li>J. M. Kleinhans, G. Sigl, F. M. Johannes and K. J. Antreich, “GORDIAN: VLSI placement by quadratic programming and slicing optimization,” IEEE Trans. CAD, vol. 10, no. 3, pp. 356–365, 1991.</li>
+<li>N. R. Quinn and M. A. Breuer, “A forced directed component placement procedure for printed circuit boards,” IEEE Trans. Circuits and Systems, vol. 26, no. 6, pp. 377–388, 1979.</li>
+<li>X. Tang, R. Tian and D. F. Wong, “Fast evaluation of sequence pair in block placement by longest common subsequence computation,” Proc. DATE, 2000.</li>
+<li>S. Kirkpatrick, C. D. Gelatt and M. P. Vecchi, “Optimization by simulated annealing,” Science, vol. 220, no. 4598, pp. 671–680, 1983.</li>
+</ol>
+<div class="foot"><span class="owner">Salma and Marina</span><span>CSCE 3304 Project 2, Option 2&#8195;24</span></div>
+<aside>Page numbers should be checked against IEEE Xplore before submitting; the DATE 2000 pages are left out.</aside>
+</section>
+</div>
+<p id="notes"></p>
+<div id="count"></div>
+<script>
+const deck = document.getElementById("deck");
+const slides = [...deck.children];
+const notes = document.getElementById("notes");
+const count = document.getElementById("count");
+let i = 0;
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  deck.style.transform = `scale(${s}) translate(-50%, -50%)`;
+}
+function show(n) {
+  i = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((el, k) => el.classList.toggle("on", k === i));
+  const a = slides[i].querySelector(":scope > aside");
+  notes.textContent = a ? a.textContent.trim() : "";
+  count.textContent = `${i + 1} / ${slides.length}`;
+  history.replaceState(null, "", "#" + (i + 1));
+}
+addEventListener("resize", fit);
+addEventListener("hashchange", () => show((parseInt(location.hash.slice(1), 10) || 1) - 1));
+addEventListener("keydown", e => {
+  if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) show(i + 1);
+  else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) show(i - 1);
+  else if (e.key === "Home") show(0);
+  else if (e.key === "End") show(slides.length - 1);
+  else if (e.key === "n" || e.key === "N") document.body.classList.toggle("notes");
+  else if (e.key === "f" || e.key === "F") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  else return;
+  e.preventDefault();
+});
+deck.addEventListener("click", e => show(i + (e.clientX < innerWidth / 3 ? -1 : 1)));
+fit();
+show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>
