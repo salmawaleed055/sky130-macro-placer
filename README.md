@@ -1,4 +1,6 @@
 # SKY130 macro placer: CSCE 3304 Project 2, Option 2
+Student A: Salma Elmarakby
+Student B: Marina Nazeh
 
 Places SKY130 `CF_SRAM_1024x32` arrays in a fixed floorplan: a quadratic-placement seed,
 a sequence pair with orientations, sequence-pair packing and simulated annealing.
@@ -17,11 +19,11 @@ python3 run.py draw FP PLACEMENT    # SVG of the floorplan on standard output   
 |---|---|---|
 | `macroplace/quad.py` | Marina Nazeh (B) | clique net model, linear system, Gaussian elimination, Φ |
 | `macroplace/seed.py` | Marina Nazeh (B) | sequence pair from points, orientation choice |
-| `macroplace/floorplan.py` | Salma Waleed (A) | `.fp` parser, orientations, pin transform |
-| `macroplace/pack.py` | Salma Waleed (A) | sequence-pair packing with halo |
-| `macroplace/evaluate.py` | Salma Waleed (A) | HPWL and legality |
-| `macroplace/anneal.py` | Salma Waleed (A) | legal offset, simulated annealing, refinement (`place`) |
-| `macroplace/draw.py` | Salma Waleed (A) | SVG visualisation |
+| `macroplace/floorplan.py` | Salma Elmarakby (A) | `.fp` parser, orientations, pin transform |
+| `macroplace/pack.py` | Salma Elmarakby (A) | sequence-pair packing with halo |
+| `macroplace/evaluate.py` | Salma Elmarakby (A) | HPWL and legality |
+| `macroplace/anneal.py` | Salma Elmarakby (A) | legal offset, simulated annealing, refinement (`place`) |
+| `macroplace/draw.py` | Salma Elmarakby (A) | SVG visualisation |
 
 - `experiments/`: report items and the alternatives study; see `experiments/README.md`.
 - `tests_own/`: own tests (`python3 -m unittest discover -s tests_own -v`).
